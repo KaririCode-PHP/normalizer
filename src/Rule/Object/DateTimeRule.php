@@ -11,23 +11,34 @@ use KaririCode\Normalizer\Contract\NormalizationRule;
  * Normalizes DateTimeInterface → string, denormalizes string → DateTimeImmutable.
  *
  * Parameters: format (string, default 'Y-m-d\TH:i:sP' — ISO 8601).
+ * @package  KaririCode\Normalizer\Rule\Object
+ * @author   Walmir Silva <walmir.silva@kariricode.org>
+ * @since    3.1.0 ARFA 1.3
  */
 final readonly class DateTimeRule implements NormalizationRule
 {
     #[\Override]
     public function normalize(mixed $value, NormalizationContext $context): mixed
     {
-        if (!$value instanceof \DateTimeInterface) { return $value; }
-        $format = (string) $context->getParameter('format', \DateTimeInterface::ATOM);
+        if (! $value instanceof \DateTimeInterface) {
+            return $value;
+        }
+        /** @var string $format */
+        $format = $context->getParameter('format', \DateTimeInterface::ATOM);
+
         return $value->format($format);
     }
 
     #[\Override]
     public function denormalize(mixed $value, NormalizationContext $context): mixed
     {
-        if (!is_string($value) || trim($value) === '') { return $value; }
-        $format = (string) $context->getParameter('format', \DateTimeInterface::ATOM);
+        if (! \is_string($value) || trim($value) === '') {
+            return $value;
+        }
+        /** @var string $format */
+        $format = $context->getParameter('format', \DateTimeInterface::ATOM);
         $dt = \DateTimeImmutable::createFromFormat($format, $value);
+
         return $dt !== false ? $dt : $value;
     }
 
@@ -44,5 +55,8 @@ final readonly class DateTimeRule implements NormalizationRule
     }
 
     #[\Override]
-    public function getName(): string { return 'object.datetime'; }
+    public function getName(): string
+    {
+        return 'object.datetime';
+    }
 }

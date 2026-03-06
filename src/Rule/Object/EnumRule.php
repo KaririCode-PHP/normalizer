@@ -11,6 +11,9 @@ use KaririCode\Normalizer\Contract\NormalizationRule;
  * Normalizes BackedEnum → scalar value, denormalizes scalar → BackedEnum.
  *
  * Parameters: enum_class (string, required for denormalization).
+ * @package  KaririCode\Normalizer\Rule\Object
+ * @author   Walmir Silva <walmir.silva@kariricode.org>
+ * @since    3.1.0 ARFA 1.3
  */
 final readonly class EnumRule implements NormalizationRule
 {
@@ -23,10 +26,21 @@ final readonly class EnumRule implements NormalizationRule
     #[\Override]
     public function denormalize(mixed $value, NormalizationContext $context): mixed
     {
-        $class = (string) $context->getParameter('enum_class', $context->getTargetType() ?? '');
-        if ($class === '' || !is_a($class, \BackedEnum::class, true)) { return $value; }
+        /** @var string $class */
+        $class = $context->getParameter('enum_class', $context->getTargetType() ?? '');
+        if ($class === '' || ! is_a($class, \BackedEnum::class, true)) {
+            return $value;
+        }
 
-        try { return $class::from($value); } catch (\ValueError) { return $value; }
+        if (! \is_int($value) && ! \is_string($value)) {
+            return $value;
+        }
+
+        try {
+            return $class::from($value);
+        } catch (\ValueError) {
+            return $value;
+        }
     }
 
     #[\Override]
@@ -42,5 +56,8 @@ final readonly class EnumRule implements NormalizationRule
     }
 
     #[\Override]
-    public function getName(): string { return 'object.enum'; }
+    public function getName(): string
+    {
+        return 'object.enum';
+    }
 }
