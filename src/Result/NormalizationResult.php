@@ -4,28 +4,54 @@ declare(strict_types=1);
 
 namespace KaririCode\Normalizer\Result;
 
+/**
+ * @package  KaririCode\Normalizer\Result
+ * @author   Walmir Silva <walmir.silva@kariricode.org>
+ * @since    3.1.0 ARFA 1.3
+ */
 final class NormalizationResult
 {
     /** @var list<FieldNormalization> */
     private array $normalizations = [];
 
-    /** @param array<string, mixed> $originalData @param array<string, mixed> $normalizedData */
+    /**
+     * @param array<string, mixed> $originalData
+     * @param array<string, mixed> $normalizedData
+     */
     public function __construct(
         private readonly array $originalData,
         private array $normalizedData,
-    ) {}
+    ) {
+    }
 
-    public function getOriginalData(): array { return $this->originalData; }
-    public function getNormalizedData(): array { return $this->normalizedData; }
-    public function get(string $field): mixed { return $this->normalizedData[$field] ?? null; }
+    /** @return array<string, mixed> */
+    public function getOriginalData(): array
+    {
+        return $this->originalData;
+    }
 
-    public function wasNormalized(): bool { return $this->originalData !== $this->normalizedData; }
+    /** @return array<string, mixed> */
+    public function getNormalizedData(): array
+    {
+        return $this->normalizedData;
+    }
+
+    public function get(string $field): mixed
+    {
+        return $this->normalizedData[$field] ?? null;
+    }
+
+    public function wasNormalized(): bool
+    {
+        return $this->originalData !== $this->normalizedData;
+    }
 
     public function isFieldNormalized(string $field): bool
     {
-        if (!array_key_exists($field, $this->originalData)) {
-            return array_key_exists($field, $this->normalizedData);
+        if (! \array_key_exists($field, $this->originalData)) {
+            return \array_key_exists($field, $this->normalizedData);
         }
+
         return ($this->originalData[$field] ?? null) !== ($this->normalizedData[$field] ?? null);
     }
 
@@ -49,7 +75,10 @@ final class NormalizationResult
     }
 
     /** @return list<FieldNormalization> */
-    public function getNormalizations(): array { return $this->normalizations; }
+    public function getNormalizations(): array
+    {
+        return $this->normalizations;
+    }
 
     /** @return list<FieldNormalization> */
     public function normalizationsFor(string $field): array
@@ -62,7 +91,7 @@ final class NormalizationResult
 
     public function normalizationCount(): int
     {
-        return count(array_filter(
+        return \count(array_filter(
             $this->normalizations,
             static fn (FieldNormalization $n): bool => $n->wasNormalized(),
         ));
@@ -77,6 +106,7 @@ final class NormalizationResult
         foreach ([...$this->normalizations, ...$other->normalizations] as $n) {
             $merged->addNormalization($n);
         }
+
         return $merged;
     }
 }

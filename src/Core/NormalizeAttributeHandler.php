@@ -28,18 +28,19 @@ final class NormalizeAttributeHandler implements PropertyAttributeHandler, Prope
     /** @var array<string, mixed> */
     private array $processedValues = [];
 
+    /** @phpstan-ignore property.onlyWritten */
     private ?object $target = null;
 
     #[\Override]
     public function handleAttribute(string $propertyName, object $attribute, mixed $value): mixed
     {
-        if (!$attribute instanceof Normalize) {
+        if (! $attribute instanceof Normalize) {
             return null;
         }
 
         $this->data[$propertyName] = $value;
 
-        if (!isset($this->fieldRules[$propertyName])) {
+        if (! isset($this->fieldRules[$propertyName])) {
             $this->fieldRules[$propertyName] = [];
         }
 
@@ -80,6 +81,7 @@ final class NormalizeAttributeHandler implements PropertyAttributeHandler, Prope
     {
         $clone = clone $this;
         $clone->target = $target;
+
         return $clone;
     }
 
@@ -94,7 +96,7 @@ final class NormalizeAttributeHandler implements PropertyAttributeHandler, Prope
     {
         foreach ($this->processedValues as $property => $value) {
             try {
-                (new PropertyAccessor($object, $property))->setValue($value);
+                new PropertyAccessor($object, $property)->setValue($value);
             } catch (\ReflectionException) {
                 // Property doesn't exist on target object — skip
             }

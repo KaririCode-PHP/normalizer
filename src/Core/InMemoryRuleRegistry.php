@@ -8,6 +8,11 @@ use KaririCode\Normalizer\Contract\NormalizationRule;
 use KaririCode\Normalizer\Contract\RuleRegistry;
 use KaririCode\Normalizer\Exception\InvalidRuleException;
 
+/**
+ * @package  KaririCode\Normalizer\Core
+ * @author   Walmir Silva <walmir.silva@kariricode.org>
+ * @since    3.1.0 ARFA 1.3
+ */
 final class InMemoryRuleRegistry implements RuleRegistry
 {
     /** @var array<string, NormalizationRule> */
@@ -29,7 +34,14 @@ final class InMemoryRuleRegistry implements RuleRegistry
     }
 
     #[\Override]
-    public function has(string $alias): bool { return isset($this->rules[$alias]); }
+    public function has(string $alias): bool
+    {
+        return isset($this->rules[$alias]);
+    }
+
     #[\Override]
-    public function aliases(): array { return array_keys($this->rules); }
+    public function aliases(): array
+    {
+        return array_keys($this->rules);
+    }
 }

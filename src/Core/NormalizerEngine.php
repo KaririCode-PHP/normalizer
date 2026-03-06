@@ -24,8 +24,10 @@ final class NormalizerEngine
 {
     public function __construct(
         private readonly RuleRegistry $registry,
+        /** @phpstan-ignore property.onlyWritten */
         private readonly ?NormalizerConfiguration $configuration = null,
-    ) {}
+    ) {
+    }
 
     /**
      * Normalize: apply per-field rule pipelines (object→array direction).
@@ -64,7 +66,7 @@ final class NormalizerEngine
      * Denormalize: apply per-field rule pipelines in reverse (array→object direction).
      *
      * @param array<string, mixed> $data
-     * @param array<string, list<string|array>> $fieldRules
+     * @param array<string, list<string|array<int, mixed>|NormalizationRule>> $fieldRules
      */
     public function denormalize(array $data, array $fieldRules, ?string $format = null): NormalizationResult
     {
@@ -93,34 +95,46 @@ final class NormalizerEngine
         return $result;
     }
 
+    /** @param array<string, mixed> $data */
     private function resolveValue(array $data, string $field): mixed
     {
-        if (array_key_exists($field, $data)) {
+        if (\array_key_exists($field, $data)) {
             return $data[$field];
         }
         $segments = explode('.', $field);
         $current = $data;
         foreach ($segments as $segment) {
-            if (!is_array($current) || !array_key_exists($segment, $current)) {
+            if (! \is_array($current) || ! \array_key_exists($segment, $current)) {
                 return null;
             }
             $current = $current[$segment];
         }
+
         return $current;
     }
 
-    /** @return array{0: NormalizationRule, 1: array<string, mixed>} */
+    /**
+     * @param string|array<int, mixed>|NormalizationRule $definition
+     * @return array{0: NormalizationRule, 1: array<string, mixed>}
+     */
     private function resolveRule(string|array|NormalizationRule $definition): array
     {
         if ($definition instanceof NormalizationRule) {
             return [$definition, []];
         }
-        if (is_string($definition)) {
+        if (\is_string($definition)) {
             return [$this->registry->resolve($definition), []];
         }
         $ruleRef = $definition[0];
+        /** @var array<string, mixed> $params */
         $params = $definition[1] ?? [];
-        $rule = $ruleRef instanceof NormalizationRule ? $ruleRef : $this->registry->resolve($ruleRef);
+        if ($ruleRef instanceof NormalizationRule) {
+            return [$ruleRef, $params];
+        }
+        /** @var string $alias */
+        $alias = $ruleRef;
+        $rule = $this->registry->resolve($alias);
+
         return [$rule, $params];
     }
 }

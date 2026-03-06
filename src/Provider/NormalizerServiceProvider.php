@@ -30,6 +30,7 @@ final class NormalizerServiceProvider
     {
         $registry = new InMemoryRuleRegistry();
         $this->registerBuiltinRules($registry);
+
         return $registry;
     }
 

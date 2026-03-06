@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace KaririCode\Normalizer\Core;
 
 use KaririCode\Normalizer\Attribute\Normalize;
-use KaririCode\Normalizer\Result\NormalizationResult;
 use KaririCode\PropertyInspector\AttributeAnalyzer;
 use KaririCode\PropertyInspector\Utility\PropertyInspector;
 
@@ -33,7 +32,11 @@ final readonly class AttributeNormalizer
         );
     }
 
-    /** Normalize object→array via #[Normalize] attributes. */
+    /**
+     * Normalize object→array via #[Normalize] attributes.
+     *
+     * @return array<string, mixed>
+     */
     public function normalize(object $object, ?string $format = null): array
     {
         $handler = new NormalizeAttributeHandler();
@@ -41,9 +44,12 @@ final readonly class AttributeNormalizer
         /** @var NormalizeAttributeHandler $handler */
         $handler = $this->inspector->inspect($object, $handler);
 
+        /** @var array<string, list<string|\KaririCode\Normalizer\Contract\NormalizationRule|array{0: string|\KaririCode\Normalizer\Contract\NormalizationRule, 1: array<string,mixed>}>> $fieldRules */
+        $fieldRules = $handler->getFieldRules();
+
         $result = $this->engine->normalize(
             $handler->getProcessedPropertyValues(),
-            $handler->getFieldRules(),
+            $fieldRules,
             $format,
         );
 
@@ -71,7 +77,9 @@ final readonly class AttributeNormalizer
         /** @var NormalizeAttributeHandler $handler */
         $handler = $this->inspector->inspect($proto, $handler);
 
-        $result = $this->engine->denormalize($data, $handler->getFieldRules(), $format);
+        /** @var array<string, list<string|\KaririCode\Normalizer\Contract\NormalizationRule|array<int, mixed>>> $denormFieldRules */
+        $denormFieldRules = $handler->getFieldRules();
+        $result = $this->engine->denormalize($data, $denormFieldRules, $format);
 
         $object = $ref->newInstanceWithoutConstructor();
         $handler->setProcessedValues($result->getNormalizedData());
