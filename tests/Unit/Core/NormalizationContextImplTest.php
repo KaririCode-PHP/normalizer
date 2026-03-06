@@ -7,6 +7,7 @@ namespace KaririCode\Normalizer\Tests\Unit\Core;
 use KaririCode\Normalizer\Core\NormalizationContextImpl;
 use PHPUnit\Framework\TestCase;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(NormalizationContextImpl::class)]
 final class NormalizationContextImplTest extends TestCase
 {
     public function testCreateDefaults(): void
@@ -45,5 +46,17 @@ final class NormalizationContextImplTest extends TestCase
     {
         $ctx = NormalizationContextImpl::create()->withDepth(3);
         $this->assertSame(3, $ctx->getDepth());
+    }
+
+    public function testGetFormatNullDefault(): void
+    {
+        $ctx = NormalizationContextImpl::create();
+        $this->assertNull($ctx->getFormat());
+    }
+
+    public function testGetParameterWithDefault(): void
+    {
+        $ctx = NormalizationContextImpl::create();
+        $this->assertSame('default_val', $ctx->getParameter('missing', 'default_val'));
     }
 }

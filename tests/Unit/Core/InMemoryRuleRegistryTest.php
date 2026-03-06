@@ -9,6 +9,7 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
 use KaririCode\Normalizer\Rule\Object\DateTimeRule;
 use PHPUnit\Framework\TestCase;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(InMemoryRuleRegistry::class)]
 final class InMemoryRuleRegistryTest extends TestCase
 {
     public function testRegisterAndResolve(): void
@@ -31,6 +32,20 @@ final class InMemoryRuleRegistryTest extends TestCase
     public function testUnknownThrows(): void
     {
         $this->expectException(InvalidRuleException::class);
-        (new InMemoryRuleRegistry())->resolve('nope');
+        new InMemoryRuleRegistry()->resolve('nope');
+    }
+
+    public function testAliases(): void
+    {
+        $registry = new InMemoryRuleRegistry();
+        $registry->register('dt', new DateTimeRule());
+        $registry->register('dt2', new DateTimeRule());
+        $this->assertSame(['dt', 'dt2'], $registry->aliases());
+    }
+
+    public function testHasReturnsFalseForMissingAlias(): void
+    {
+        $registry = new InMemoryRuleRegistry();
+        $this->assertFalse($registry->has('nonexistent'));
     }
 }
