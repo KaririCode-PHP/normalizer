@@ -7,6 +7,7 @@ namespace KaririCode\Normalizer\Tests\Conformance;
 use KaririCode\Normalizer\Core\NormalizationContextImpl;
 use PHPUnit\Framework\TestCase;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(NormalizationContextImpl::class)]
 final class ImmutableStateTest extends TestCase
 {
     public function testContextImmutability(): void

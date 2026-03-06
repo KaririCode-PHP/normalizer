@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace KaririCode\Normalizer\Tests\Integration;
 
+use KaririCode\Normalizer\Core\NormalizerEngine;
 use KaririCode\Normalizer\Provider\NormalizerServiceProvider;
 use PHPUnit\Framework\TestCase;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(NormalizerEngine::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(NormalizerServiceProvider::class)]
 final class FullPipelineTest extends TestCase
 {
     public function testAllRulesResolvable(): void
     {
-        $registry = (new NormalizerServiceProvider())->createRegistry();
+        $registry = new NormalizerServiceProvider()->createRegistry();
         foreach ($registry->aliases() as $alias) {
             $rule = $registry->resolve($alias);
             $this->assertNotEmpty($rule->getName(), "Rule '{$alias}' has empty name.");
@@ -20,7 +23,7 @@ final class FullPipelineTest extends TestCase
 
     public function testApiResponseNormalization(): void
     {
-        $engine = (new NormalizerServiceProvider())->createEngine();
+        $engine = new NormalizerServiceProvider()->createEngine();
 
         $result = $engine->normalize(
             [

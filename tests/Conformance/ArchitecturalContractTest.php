@@ -6,6 +6,23 @@ namespace KaririCode\Normalizer\Tests\Conformance;
 
 use PHPUnit\Framework\TestCase;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Object\DateTimeRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Object\EnumRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Object\ObjectToArrayRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Object\UuidRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Type\BoolToStringRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Type\IntToStringRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Type\FloatToStringRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Type\NullToDefaultRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Collection\SortKeysRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Collection\UniqueValuesRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Collection\CompactRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Format\SnakeCaseKeysRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Format\CamelCaseKeysRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Format\PrefixKeysRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Filter\WhitelistKeysRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Filter\BlacklistKeysRule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\KaririCode\Normalizer\Rule\Filter\DefaultValuesRule::class)]
 final class ArchitecturalContractTest extends TestCase
 {
     private const RULE_CLASSES = [
@@ -47,5 +64,8 @@ final class ArchitecturalContractTest extends TestCase
         }
     }
 
-    public function testRuleCount(): void { $this->assertCount(17, self::RULE_CLASSES); }
+    public function testRuleCount(): void
+    {
+        $this->assertCount(17, self::RULE_CLASSES);
+    }
 }
