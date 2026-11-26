@@ -453,7 +453,7 @@ Contributions are welcome! Please read our [Contributing Guidelines](CONTRIBUTIN
 2. Create a feature branch: `git checkout -b feat/my-rule`
 3. Run the quality pipeline: `kcode quality`
 4. Ensure 100% coverage: `kcode test`
-5. Submit a pull request against `develop`
+5. Submit a pull request against `main`
 
 ---
 

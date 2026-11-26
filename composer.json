@@ -44,7 +44,7 @@
     "support": {
         "issues": "https://github.com/KaririCode-Framework/kariricode-normalizer/issues",
         "source": "https://github.com/KaririCode-Framework/kariricode-normalizer",
-        "docs": "https://github.com/KaririCode-Framework/kariricode-normalizer/blob/develop/README.md",
+        "docs": "https://github.com/KaririCode-PHP/normalizer/blob/main/README.md",
         "security": "https://github.com/KaririCode-Framework/kariricode-normalizer/security/advisories/new",
         "forum": "https://github.com/orgs/KaririCode-Framework/discussions"
     },
