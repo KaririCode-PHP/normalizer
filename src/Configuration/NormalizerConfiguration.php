@@ -4,17 +4,30 @@ declare(strict_types=1);
 
 namespace KaririCode\Normalizer\Configuration;
 
+// ── Configuration: NormalizerConfiguration ───────────────────────────
+// Whether the engine records the changes the rules make.
+// ─────────────────────────────────────────────────────────────────────
+
 /**
- * @package  KaririCode\Normalizer\Configuration
- * @author   Walmir Silva <walmir.silva@kariricode.org>
- * @since    3.2.0 ARFA 1.3
+ * Turns the record of changes on (the default) or off. Without it, the
+ * result still holds the input and the converted copy; only the list of
+ * FieldChange entries stays empty, which saves memory on large inputs.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     new NormalizerEngine(configuration: new NormalizerConfiguration(trackChanges: false));
+ *
+ * References: ADR-002; SPEC-001 §8.
  */
 final readonly class NormalizerConfiguration
 {
     public function __construct(
-        public int $maxDepth = 10,
-        public bool $skipNullValues = false,
-        public bool $preserveKeys = true,
-    ) {
-    }
+        public bool $trackChanges = true,
+    ) {}
 }

@@ -4,10 +4,27 @@ declare(strict_types=1);
 
 namespace KaririCode\Normalizer\Contract;
 
+// ── Contract: RuleRegistry ───────────────────────────────────────────
+// Rules by alias, so definitions can name them.
+// ─────────────────────────────────────────────────────────────────────
+
 /**
- * @package  KaririCode\Normalizer\Contract
- * @author   Walmir Silva <walmir.silva@kariricode.org>
- * @since    3.1.0 ARFA 1.3
+ * Maps the aliases rule definitions use ('datetime', 'snake_case_keys')
+ * to rule instances. Registration is part of setting the engine up; resolving
+ * happens on every normalization.
+ *
+ * Preconditions: an alias is registered once.
+ *
+ * Thread-safety: implementations decide; register before sharing.
+ *
+ * Side effects: register() changes the registry.
+ *
+ * Example:
+ *
+ *     $registry->register('money', new MoneyRule());
+ *     $rule = $registry->resolve('money');
+ *
+ * References: ADR-001; SPEC-002.
  */
 interface RuleRegistry
 {
@@ -17,6 +34,8 @@ interface RuleRegistry
 
     public function has(string $alias): bool;
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     */
     public function aliases(): array;
 }

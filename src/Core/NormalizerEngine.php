@@ -4,137 +4,213 @@ declare(strict_types=1);
 
 namespace KaririCode\Normalizer\Core;
 
+use Closure;
 use KaririCode\Normalizer\Configuration\NormalizerConfiguration;
-use KaririCode\Normalizer\Contract\NormalizationRule;
 use KaririCode\Normalizer\Contract\RuleRegistry;
-use KaririCode\Normalizer\Result\FieldNormalization;
+use KaririCode\Normalizer\Contract\NormalizationRule;
+use KaririCode\Normalizer\Event\NormalizationCompletedEvent;
+use KaririCode\Normalizer\Event\NormalizationStartedEvent;
+use KaririCode\Normalizer\Event\Operation;
+use KaririCode\Normalizer\Exception\InvalidRuleException;
+use KaririCode\Normalizer\Result\FieldChange;
 use KaririCode\Normalizer\Result\NormalizationResult;
 
+// ── Core: NormalizerEngine ───────────────────────────────────────────
+// Converts fields into their plain form and back, with a record of changes.
+// ─────────────────────────────────────────────────────────────────────
+
 /**
- * Central normalization orchestrator.
+ * Normalizes an array of fields against a rule map: for each field present
+ * in the input, it reads the value by its dotted path, passes it through
+ * the field's rules in order (each rule receives the previous one's
+ * output) and writes the result back at the same path of a copy.
+ * denormalize() runs the same map backwards — each rule's inverse, last
+ * rule first — so normalize and denormalize with one map undo each other.
+ * Fields the input does not have are left out, so neither direction adds
+ * keys. With tracking on, every change a rule made is recorded. The
+ * observer receives a NormalizationStartedEvent and a
+ * NormalizationCompletedEvent per call.
  *
- * Normalizes per-field via rule pipelines. Supports both normalize
- * (object→array) and denormalize (array→object) directions.
+ * Preconditions: a rule definition is an alias, a NormalizationRule, or a
+ * list [alias or rule, parameters]; anything else is an
+ * InvalidRuleException, as is an unknown alias or a missing parameter,
+ * and every definition is checked before the data is read.
  *
- * @package KaririCode\Normalizer\Core
- * @author  Walmir Silva <walmir.silva@kariricode.org>
- * @since   3.1.0 ARFA 1.3
+ * Thread-safety: immutable; the registry is read, never written.
+ *
+ * Side effects: the observer is called twice per call.
+ *
+ * Example:
+ *
+ *     $engine = new NormalizerEngine();
+ *     $map = ['createdAt' => ['datetime'], 'status' => [['enum', ['enum_class' => Status::class]]]];
+ *     $plain = $engine->normalize(['createdAt' => $date, 'status' => Status::Active], $map)->converted;
+ *     $typed = $engine->denormalize($plain, $map)->converted; // the date and the case again
+ *
+ * References: ADR-001; ADR-002; ADR-006; SPEC-001.
  */
-final class NormalizerEngine
+final readonly class NormalizerEngine
 {
+    public RuleRegistry $registry;
+
+    public NormalizerConfiguration $configuration;
+
+    private ?Closure $observer;
+
     public function __construct(
-        private readonly RuleRegistry $registry,
-        /** @phpstan-ignore property.onlyWritten */
-        private readonly ?NormalizerConfiguration $configuration = null,
+        ?RuleRegistry $registry = null,
+        ?NormalizerConfiguration $configuration = null,
+        ?Closure $observer = null,
     ) {
+        $this->registry = $registry ?? InMemoryRuleRegistry::withDefaults();
+        $this->configuration = $configuration ?? new NormalizerConfiguration();
+        $this->observer = $observer;
     }
 
     /**
-     * Normalize: apply per-field rule pipelines (object→array direction).
+     * Converts the fields into their plain form, each through its rules
+     * in order.
      *
-     * @param array<string, mixed> $data
-     * @param array<string, list<string|NormalizationRule|array{0: string|NormalizationRule, 1: array<string, mixed>}>> $fieldRules
+     * @param array<array-key, mixed> $data       the fields to normalize
+     * @param array<array-key, mixed> $fieldRules field path => list of rule definitions
      */
-    public function normalize(array $data, array $fieldRules, ?string $format = null): NormalizationResult
+    public function normalize(array $data, array $fieldRules): NormalizationResult
     {
-        $result = new NormalizationResult($data, $data);
-        $baseContext = NormalizationContextImpl::create($format);
+        return $this->run(data: $data, fieldRules: $fieldRules, operation: Operation::Normalize);
+    }
 
+    /**
+     * Converts the fields back from their plain form, each through its
+     * rules in reverse order, so the same map undoes normalize().
+     *
+     * @param array<array-key, mixed> $data       the fields to denormalize
+     * @param array<array-key, mixed> $fieldRules field path => list of rule definitions
+     */
+    public function denormalize(array $data, array $fieldRules): NormalizationResult
+    {
+        return $this->run(data: $data, fieldRules: $fieldRules, operation: Operation::Denormalize);
+    }
+
+    /**
+     * @param array<array-key, mixed> $data
+     * @param array<array-key, mixed> $fieldRules
+     */
+    private function run(array $data, array $fieldRules, Operation $operation): NormalizationResult
+    {
+        $plan = [];
+
+        /** @var mixed $rules */
         foreach ($fieldRules as $field => $rules) {
-            $value = $this->resolveValue($data, $field);
-            $fieldContext = $baseContext->withField($field);
+            $definitions = $this->definitions((string) $field, $rules);
+            $plan[] = [(string) $field, $operation === Operation::Denormalize ? array_reverse($definitions) : $definitions];
+        }
 
-            foreach ($rules as $ruleDefinition) {
-                [$rule, $params] = $this->resolveRule($ruleDefinition);
-                $ctx = $params !== [] ? $fieldContext->withParameters($params) : $fieldContext;
+        $startedAt = hrtime(true);
+        $this->emit(new NormalizationStartedEvent(fields: array_column($plan, 0), operation: $operation, timestamp: microtime(true)));
+        $context = new RuleContext(data: $data);
+        $converted = $data;
+        $changes = [];
 
-                $before = $value;
-                $value = $rule->normalize($value, $ctx);
-
-                if ($before !== $value) {
-                    $result->addNormalization(new FieldNormalization($field, $rule->getName(), $before, $value));
-                }
+        foreach ($plan as [$field, $definitions]) {
+            if (!DataPath::exists($data, $field)) {
+                continue;
             }
 
-            $result->setNormalizedValue($field, $value);
+            $changed = $this->convertField(context: $context->withField($field), definitions: $definitions, operation: $operation);
+            $converted = DataPath::with(data: $converted, path: $field, value: $changed[0]);
+            array_push($changes, ...$changed[1]);
         }
+
+        $result = new NormalizationResult(original: $data, converted: $converted, changes: $changes);
+        $this->emit(new NormalizationCompletedEvent(result: $result, operation: $operation, durationMs: (hrtime(true) - $startedAt) / 1_000_000));
 
         return $result;
     }
 
     /**
-     * Denormalize: apply per-field rule pipelines in reverse (array→object direction).
+     * @param list<array{NormalizationRule, array<string, mixed>}> $definitions
      *
-     * @param array<string, mixed> $data
-     * @param array<string, list<string|array<int, mixed>|NormalizationRule>> $fieldRules
+     * @return array{mixed, list<FieldChange>}
      */
-    public function denormalize(array $data, array $fieldRules, ?string $format = null): NormalizationResult
+    private function convertField(RuleContext $context, array $definitions, Operation $operation): array
     {
-        $result = new NormalizationResult($data, $data);
-        $baseContext = NormalizationContextImpl::create($format);
+        /** @var mixed $value */
+        $value = DataPath::value($context->data, $context->field);
+        $changes = [];
 
-        foreach ($fieldRules as $field => $rules) {
-            $value = $this->resolveValue($data, $field);
-            $fieldContext = $baseContext->withField($field);
+        foreach ($definitions as [$rule, $parameters]) {
+            /** @var mixed $before */
+            $before = $value;
+            $ruleContext = $context->withParameters($parameters);
+            /** @var mixed $value */
+            $value = $operation === Operation::Normalize ? $rule->normalize($value, $ruleContext) : $rule->denormalize($value, $ruleContext);
 
-            foreach ($rules as $ruleDefinition) {
-                [$rule, $params] = $this->resolveRule($ruleDefinition);
-                $ctx = $params !== [] ? $fieldContext->withParameters($params) : $fieldContext;
-
-                $before = $value;
-                $value = $rule->denormalize($value, $ctx);
-
-                if ($before !== $value) {
-                    $result->addNormalization(new FieldNormalization($field, $rule->getName(), $before, $value));
-                }
+            if ($this->configuration->trackChanges && $before !== $value) {
+                $changes[] = new FieldChange(field: $context->field, ruleName: $rule->name(), before: $before, after: $value);
             }
-
-            $result->setNormalizedValue($field, $value);
         }
 
-        return $result;
-    }
-
-    /** @param array<string, mixed> $data */
-    private function resolveValue(array $data, string $field): mixed
-    {
-        if (\array_key_exists($field, $data)) {
-            return $data[$field];
-        }
-        $segments = explode('.', $field);
-        $current = $data;
-        foreach ($segments as $segment) {
-            if (! \is_array($current) || ! \array_key_exists($segment, $current)) {
-                return null;
-            }
-            $current = $current[$segment];
-        }
-
-        return $current;
+        return [$value, $changes];
     }
 
     /**
-     * @param string|array<int, mixed>|NormalizationRule $definition
-     * @return array{0: NormalizationRule, 1: array<string, mixed>}
+     * @return list<array{NormalizationRule, array<string, mixed>}>
      */
-    private function resolveRule(string|array|NormalizationRule $definition): array
+    private function definitions(string $field, mixed $rules): array
+    {
+        if (!is_array($rules) || !array_is_list($rules)) {
+            throw InvalidRuleException::invalidDefinition(field: $field, reason: 'the rules of a field are a list');
+        }
+
+        return array_map(fn(mixed $definition): array => $this->definition($field, $definition), $rules);
+    }
+
+    /**
+     * @return array{NormalizationRule, array<string, mixed>}
+     */
+    private function definition(string $field, mixed $definition): array
     {
         if ($definition instanceof NormalizationRule) {
             return [$definition, []];
         }
-        if (\is_string($definition)) {
+
+        if (is_string($definition)) {
             return [$this->registry->resolve($definition), []];
         }
-        $ruleRef = $definition[0];
-        /** @var array<string, mixed> $params */
-        $params = $definition[1] ?? [];
-        if ($ruleRef instanceof NormalizationRule) {
-            return [$ruleRef, $params];
-        }
-        /** @var string $alias */
-        $alias = $ruleRef;
-        $rule = $this->registry->resolve($alias);
 
-        return [$rule, $params];
+        if (!is_array($definition) || !array_is_list($definition) || count($definition) > 2) {
+            throw InvalidRuleException::invalidDefinition(field: $field, reason: 'a rule is an alias, a NormalizationRule, or [alias or rule, parameters]');
+        }
+
+        return [$this->rule($field, $definition[0] ?? null), $this->parameters($field, $definition[1] ?? [])];
+    }
+
+    private function rule(string $field, mixed $rule): NormalizationRule
+    {
+        if (is_string($rule)) {
+            return $this->registry->resolve($rule);
+        }
+
+        return $rule instanceof NormalizationRule ? $rule : throw InvalidRuleException::invalidDefinition(field: $field, reason: 'the first item names the rule, by alias or as a NormalizationRule');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function parameters(string $field, mixed $parameters): array
+    {
+        if (!is_array($parameters) || array_filter(array_keys($parameters), is_int(...)) !== []) {
+            throw InvalidRuleException::invalidDefinition(field: $field, reason: 'the parameters of a rule are a map of names to values');
+        }
+
+        /** @var array<string, mixed> $parameters */
+        return $parameters;
+    }
+
+    private function emit(NormalizationStartedEvent|NormalizationCompletedEvent $event): void
+    {
+        if ($this->observer !== null) {
+            ($this->observer)($event);
+        }
     }
 }

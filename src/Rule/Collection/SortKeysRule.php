@@ -7,22 +7,38 @@ namespace KaririCode\Normalizer\Rule\Collection;
 use KaririCode\Normalizer\Contract\NormalizationContext;
 use KaririCode\Normalizer\Contract\NormalizationRule;
 
-/** Sorts array keys alphabetically for deterministic output.
- * @package  KaririCode\Normalizer\Rule\Collection
- * @author   Walmir Silva <walmir.silva@kariricode.org>
- * @since    3.1.0 ARFA 1.3
+// ── Rule: SortKeysRule ───────────────────────────────────────────────
+// Maps in the byte order of their keys, for a canonical form.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Sorts the entries of a map by key, compared as strings byte by byte,
+ * so equal maps get one form whatever order they were built in. Lists
+ * keep their order: their keys are positions. With 'recursive', arrays
+ * nested at any depth are sorted the same way. denormalize() returns the
+ * value unchanged: the order before is not recorded. Other values are
+ * returned unchanged.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     ['payload' => [['sort_keys', ['recursive' => true]]]]
+ *
+ * References: ADR-002; SPEC-002 §3.
  */
 final readonly class SortKeysRule implements NormalizationRule
 {
     #[\Override]
     public function normalize(mixed $value, NormalizationContext $context): mixed
     {
-        if (! \is_array($value)) {
-            return $value;
-        }
-        ksort($value);
+        $recursive = $context->boolParameter('recursive', false);
 
-        return $value;
+        return is_array($value) ? self::sorted(array: $value, recursive: $recursive) : $value;
     }
 
     #[\Override]
@@ -32,20 +48,33 @@ final readonly class SortKeysRule implements NormalizationRule
     }
 
     #[\Override]
-    public function supportsNormalization(mixed $value, NormalizationContext $context): bool
-    {
-        return \is_array($value);
-    }
-
-    #[\Override]
-    public function supportsDenormalization(mixed $data, string $type, NormalizationContext $context): bool
-    {
-        return false;
-    }
-
-    #[\Override]
-    public function getName(): string
+    public function name(): string
     {
         return 'collection.sort_keys';
+    }
+
+    /**
+     * @param array<array-key, mixed> $array
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function sorted(array $array, bool $recursive): array
+    {
+        if (!array_is_list($array)) {
+            ksort($array, SORT_STRING);
+        }
+
+        if (!$recursive) {
+            return $array;
+        }
+
+        /** @var mixed $item */
+        foreach ($array as $key => $item) {
+            if (is_array($item)) {
+                $array[$key] = self::sorted(array: $item, recursive: true);
+            }
+        }
+
+        return $array;
     }
 }

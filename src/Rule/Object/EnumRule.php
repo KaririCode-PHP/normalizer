@@ -4,60 +4,72 @@ declare(strict_types=1);
 
 namespace KaririCode\Normalizer\Rule\Object;
 
+use BackedEnum;
 use KaririCode\Normalizer\Contract\NormalizationContext;
 use KaririCode\Normalizer\Contract\NormalizationRule;
+use KaririCode\Normalizer\Exception\InvalidRuleException;
+use UnitEnum;
+
+// ── Rule: EnumRule ───────────────────────────────────────────────────
+// Enum cases to their values or names, and back to cases.
+// ─────────────────────────────────────────────────────────────────────
 
 /**
- * Normalizes BackedEnum → scalar value, denormalizes scalar → BackedEnum.
+ * Writes a backed enum case as its value and a pure enum case as its
+ * name, and reads them back into cases of 'enum_class': a backed enum
+ * takes values of its backing type only (the int 2, not the string "2"),
+ * a pure enum takes case names. A value no case has, and any other
+ * value, is returned unchanged.
  *
- * Parameters: enum_class (string, required for denormalization).
- * @package  KaririCode\Normalizer\Rule\Object
- * @author   Walmir Silva <walmir.silva@kariricode.org>
- * @since    3.1.0 ARFA 1.3
+ * Preconditions: denormalize() needs 'enum_class', the name of an enum.
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     ['plan' => [['enum', ['enum_class' => Plan::class]]]]
+ *
+ * References: ADR-002; SPEC-002 §1.
  */
 final readonly class EnumRule implements NormalizationRule
 {
     #[\Override]
     public function normalize(mixed $value, NormalizationContext $context): mixed
     {
-        return $value instanceof \BackedEnum ? $value->value : $value;
+        return match (true) {
+            $value instanceof BackedEnum => $value->value,
+            $value instanceof UnitEnum => $value->name,
+            default => $value,
+        };
     }
 
     #[\Override]
     public function denormalize(mixed $value, NormalizationContext $context): mixed
     {
-        /** @var string $class */
-        $class = $context->getParameter('enum_class', $context->getTargetType() ?? '');
-        if ($class === '' || ! is_a($class, \BackedEnum::class, true)) {
-            return $value;
+        foreach (self::enum($context)::cases() as $case) {
+            if (($case instanceof BackedEnum ? $case->value : $case->name) === $value) {
+                return $case;
+            }
         }
 
-        if (! \is_int($value) && ! \is_string($value)) {
-            return $value;
-        }
-
-        try {
-            return $class::from($value);
-        } catch (\ValueError) {
-            return $value;
-        }
+        return $value;
     }
 
     #[\Override]
-    public function supportsNormalization(mixed $value, NormalizationContext $context): bool
-    {
-        return $value instanceof \BackedEnum;
-    }
-
-    #[\Override]
-    public function supportsDenormalization(mixed $data, string $type, NormalizationContext $context): bool
-    {
-        return is_a($type, \BackedEnum::class, true);
-    }
-
-    #[\Override]
-    public function getName(): string
+    public function name(): string
     {
         return 'object.enum';
+    }
+
+    /**
+     * @return class-string<UnitEnum>
+     */
+    private static function enum(NormalizationContext $context): string
+    {
+        $class = $context->stringParameter('enum_class');
+
+        return is_a(object_or_class: $class, class: UnitEnum::class, allow_string: true) ? $class : throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'enum_class', expected: 'the name of an enum');
     }
 }

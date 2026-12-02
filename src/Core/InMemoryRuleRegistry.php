@@ -4,26 +4,76 @@ declare(strict_types=1);
 
 namespace KaririCode\Normalizer\Core;
 
-use KaririCode\Normalizer\Contract\NormalizationRule;
 use KaririCode\Normalizer\Contract\RuleRegistry;
+use KaririCode\Normalizer\Contract\NormalizationRule;
 use KaririCode\Normalizer\Exception\InvalidRuleException;
+use KaririCode\Normalizer\Rule\Collection\CompactRule;
+use KaririCode\Normalizer\Rule\Collection\SortKeysRule;
+use KaririCode\Normalizer\Rule\Collection\UniqueValuesRule;
+use KaririCode\Normalizer\Rule\Filter\BlacklistKeysRule;
+use KaririCode\Normalizer\Rule\Filter\DefaultValuesRule;
+use KaririCode\Normalizer\Rule\Filter\WhitelistKeysRule;
+use KaririCode\Normalizer\Rule\Format\CamelCaseKeysRule;
+use KaririCode\Normalizer\Rule\Format\PrefixKeysRule;
+use KaririCode\Normalizer\Rule\Format\SnakeCaseKeysRule;
+use KaririCode\Normalizer\Rule\Object\DateTimeRule;
+use KaririCode\Normalizer\Rule\Object\EnumRule;
+use KaririCode\Normalizer\Rule\Object\ObjectToArrayRule;
+use KaririCode\Normalizer\Rule\Object\UuidRule;
+use KaririCode\Normalizer\Rule\Type\BoolToStringRule;
+use KaririCode\Normalizer\Rule\Type\FloatToStringRule;
+use KaririCode\Normalizer\Rule\Type\IntToStringRule;
+use KaririCode\Normalizer\Rule\Type\NullToDefaultRule;
+
+// ── Core: InMemoryRuleRegistry ───────────────────────────────────────
+// The RuleRegistry the engine uses unless given another.
+// ─────────────────────────────────────────────────────────────────────
 
 /**
- * @package  KaririCode\Normalizer\Core
- * @author   Walmir Silva <walmir.silva@kariricode.org>
- * @since    3.1.0 ARFA 1.3
+ * Keeps rules by alias in memory. withDefaults() registers the 17
+ * built-in rules; applications add their own under aliases of their
+ * choice.
+ *
+ * Preconditions: an alias is a non-empty string, registered once.
+ *
+ * Thread-safety: register before sharing; resolution only reads.
+ *
+ * Side effects: register() adds to the registry.
+ *
+ * Example:
+ *
+ *     $registry = InMemoryRuleRegistry::withDefaults();
+ *     $registry->register('money', new MoneyRule());
+ *
+ * References: ADR-001; SPEC-002.
  */
 final class InMemoryRuleRegistry implements RuleRegistry
 {
     /** @var array<string, NormalizationRule> */
     private array $rules = [];
 
+    public static function withDefaults(): self
+    {
+        $registry = new self();
+
+        foreach (self::defaults() as $alias => $rule) {
+            $registry->register($alias, $rule);
+        }
+
+        return $registry;
+    }
+
     #[\Override]
     public function register(string $alias, NormalizationRule $rule): void
     {
+        if ($alias === '') {
+            throw InvalidRuleException::emptyAlias();
+        }
+
         if (isset($this->rules[$alias])) {
             throw InvalidRuleException::duplicateAlias($alias);
         }
+
         $this->rules[$alias] = $rule;
     }
 
@@ -43,5 +93,31 @@ final class InMemoryRuleRegistry implements RuleRegistry
     public function aliases(): array
     {
         return array_keys($this->rules);
+    }
+
+    /**
+     * @return array<string, NormalizationRule>
+     */
+    private static function defaults(): array
+    {
+        return [
+            'datetime' => new DateTimeRule(),
+            'enum' => new EnumRule(),
+            'object_to_array' => new ObjectToArrayRule(),
+            'uuid' => new UuidRule(),
+            'bool_to_string' => new BoolToStringRule(),
+            'int_to_string' => new IntToStringRule(),
+            'float_to_string' => new FloatToStringRule(),
+            'null_to_default' => new NullToDefaultRule(),
+            'sort_keys' => new SortKeysRule(),
+            'unique_values' => new UniqueValuesRule(),
+            'compact' => new CompactRule(),
+            'snake_case_keys' => new SnakeCaseKeysRule(),
+            'camel_case_keys' => new CamelCaseKeysRule(),
+            'prefix_keys' => new PrefixKeysRule(),
+            'whitelist_keys' => new WhitelistKeysRule(),
+            'blacklist_keys' => new BlacklistKeysRule(),
+            'default_values' => new DefaultValuesRule(),
+        ];
     }
 }

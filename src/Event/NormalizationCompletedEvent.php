@@ -6,14 +6,38 @@ namespace KaririCode\Normalizer\Event;
 
 use KaririCode\Normalizer\Result\NormalizationResult;
 
+// ── Event: NormalizationCompletedEvent ───────────────────────────────
+// Reports a finished call, its direction and how long it took.
+// ─────────────────────────────────────────────────────────────────────
+
 /**
- * @package  KaririCode\Normalizer\Event
- * @author   Walmir Silva <walmir.silva@kariricode.org>
- * @since    3.1.0 ARFA 1.3
+ * Gives the observer the result of a normalization or denormalization,
+ * its direction and its duration in milliseconds, measured with the
+ * monotonic clock. The result holds the input and its converted copy:
+ * log names and counts, not the result itself, where the input may not
+ * go.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $observer = static function (object $event) use ($metrics): void {
+ *         if ($event instanceof NormalizationCompletedEvent) {
+ *             $metrics->observe('normalization_ms', $event->durationMs);
+ *         }
+ *     };
+ *
+ * References: ADR-006; ARFA 1.3 P5.
  */
 final readonly class NormalizationCompletedEvent
 {
-    public function __construct(public NormalizationResult $result, public float $durationMs, public float $timestamp = 0)
-    {
-    }
+    public function __construct(
+        public NormalizationResult $result,
+        public Operation $operation,
+        public float $durationMs,
+    ) {}
 }

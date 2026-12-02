@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Normalizer\Tests\Unit\Rule;
+
+use KaririCode\Normalizer\Exception\NormalizerCode;
+use KaririCode\Normalizer\Rule\Collection\CompactRule;
+use KaririCode\Normalizer\Rule\Collection\SortKeysRule;
+use KaririCode\Normalizer\Rule\Collection\UniqueValuesRule;
+use KaririCode\Normalizer\Tests\Support\RuleTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use stdClass;
+
+// ── Unit: CollectionRulesTest ────────────────────────────────────────
+// Sorted keys, unique values, compact arrays.
+// ─────────────────────────────────────────────────────────────────────
+
+#[CoversClass(SortKeysRule::class)]
+#[CoversClass(UniqueValuesRule::class)]
+#[CoversClass(CompactRule::class)]
+final class CollectionRulesTest extends RuleTestCase
+{
+    #[Test]
+    public function mapsAreSortedByKeyBytes(): void
+    {
+        $rule = new SortKeysRule();
+        $map = ['b' => 1, 'a' => 2, 'c' => ['z' => 1, 'y' => 2]];
+
+        self::assertNormalizes(['a' => 2, 'b' => 1, 'c' => ['z' => 1, 'y' => 2]], $rule, $map);
+        self::assertNormalizes(['a' => 2, 'b' => 1, 'c' => ['y' => 2, 'z' => 1]], $rule, $map, ['recursive' => true]);
+        self::assertNormalizes([10 => 'x', 9 => 'y', 'B' => 'w', 'a' => 'z'], $rule, ['a' => 'z', 9 => 'y', 'B' => 'w', 10 => 'x']);
+        self::assertNormalizes([1 => 'a', 2 => 'b'], $rule, [2 => 'b', 1 => 'a']);
+        self::assertNormalizes(['a' => ['b' => ['c' => 1, 'd' => 2], 'e' => 3]], $rule, ['a' => ['e' => 3, 'b' => ['d' => 2, 'c' => 1]]], ['recursive' => true]);
+        self::assertSame('collection.sort_keys', $rule->name());
+    }
+
+    #[Test]
+    public function listsKeepTheirOrder(): void
+    {
+        $rule = new SortKeysRule();
+
+        self::assertNormalizes(['c', 'a', 'b'], $rule, ['c', 'a', 'b'], ['recursive' => true]);
+        self::assertNormalizes([['a' => 2, 'b' => 1], ['c']], $rule, [['b' => 1, 'a' => 2], ['c']], ['recursive' => true]);
+        self::assertNormalizes([['b' => 1, 'a' => 2]], $rule, [['b' => 1, 'a' => 2]]);
+        self::assertNormalizes('text', $rule, 'text', ['recursive' => true]);
+        self::assertDenormalizes(['b' => 1, 'a' => 2], $rule, ['b' => 1, 'a' => 2], ['recursive' => true]);
+        self::assertRefused($rule, ['recursive' => 'yes'], NormalizerCode::InvalidRuleParameter, 'must be a boolean, string given.');
+    }
+
+    #[Test]
+    public function repeatedValuesAreDroppedComparingStrictly(): void
+    {
+        $rule = new UniqueValuesRule();
+        $object = new stdClass();
+        $equal = new stdClass();
+
+        self::assertNormalizes([1, '1', 1.0, true, null], $rule, [1, '1', 1.0, 1, '1', true, true, null, null]);
+        self::assertNormalizes([false, 0, '', '0'], $rule, [false, false, 0, '', '0', 0]);
+        self::assertNormalizes([5, 'int:5', 'i5', true, 'bool:true', null, 'null:NULL', 1.5, 'float:1.5'], $rule, [5, 'int:5', 'i5', true, 'bool:true', null, 'null:NULL', 1.5, 'float:1.5', 5, true, null, 1.5]);
+        self::assertNormalizes([0.0, 0.1, 0.30000000000000004, 0.3], $rule, [0.0, -0.0, 0.1, 0.1, 0.1 + 0.2, 0.3]);
+        self::assertNormalizes([INF, -INF], $rule, [INF, INF, -INF]);
+        self::assertNormalizes([[1], ['1'], [1, 2], ['a' => 1]], $rule, [[1], [1], ['1'], [1, 2], ['a' => 1], ['a' => 1]]);
+        self::assertNormalizes([$object, $equal], $rule, [$object, $object, $equal]);
+        self::assertNormalizes(['x', 'y'], $rule, ['x', 'x', 'y']);
+        self::assertNormalizes(['a' => 1, 'c' => 2], $rule, ['a' => 1, 'b' => 1, 'c' => 2]);
+        self::assertNormalizes([2 => 'x', 5 => 'y'], $rule, [2 => 'x', 4 => 'x', 5 => 'y']);
+        self::assertNormalizes([], $rule, []);
+        self::assertNormalizes('x', $rule, 'x');
+        self::assertSame('collection.unique_values', $rule->name());
+    }
+
+    #[Test]
+    public function nanNeverRepeats(): void
+    {
+        $unique = (new UniqueValuesRule())->normalize([NAN, NAN, 1.5], self::context());
+
+        self::assertIsArray($unique);
+        self::assertCount(3, $unique);
+    }
+
+    #[Test]
+    public function uniqueValuesAreNotUndone(): void
+    {
+        self::assertDenormalizes(['x', 'x'], new UniqueValuesRule(), ['x', 'x']);
+    }
+
+    #[Test]
+    public function nullAndEmptyStringsAreDropped(): void
+    {
+        $rule = new CompactRule();
+
+        self::assertNormalizes(['a', 'b', 0, '0', false, [], ' '], $rule, ['a', null, '', 'b', 0, '0', false, [], ' ']);
+        self::assertNormalizes(['b' => 'x'], $rule, ['a' => null, 'b' => 'x', 'c' => '']);
+        self::assertNormalizes([1 => 'x'], $rule, [0 => null, 1 => 'x', 3 => null]);
+        self::assertNormalizes([['x' => null]], $rule, [['x' => null], null]);
+        self::assertNormalizes(null, $rule, null);
+        self::assertDenormalizes(['a', null], $rule, ['a', null]);
+        self::assertSame('collection.compact', $rule->name());
+    }
+}

@@ -6,46 +6,48 @@ namespace KaririCode\Normalizer\Rule\Filter;
 
 use KaririCode\Normalizer\Contract\NormalizationContext;
 use KaririCode\Normalizer\Contract\NormalizationRule;
+use KaririCode\Normalizer\Core\Keys;
 
-/** Keeps only specified keys. Parameters: keys (list<string>).
- * @package  KaririCode\Normalizer\Rule\Filter
- * @author   Walmir Silva <walmir.silva@kariricode.org>
- * @since    3.1.0 ARFA 1.3
+// ── Rule: WhitelistKeysRule ──────────────────────────────────────────
+// Only the keys a list names, both ways.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Keeps the entries of an array whose keys 'keys' names and drops the
+ * rest, in both directions, so a map written out or read in never
+ * carries more than the names it should. Order and keys are kept. Other
+ * values are returned unchanged.
+ *
+ * Preconditions: 'keys' is a list of strings and integers.
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     ['address' => [['whitelist_keys', ['keys' => ['street', 'city', 'zip']]]]]
+ *
+ * References: ADR-002; SPEC-002 §5.
  */
 final readonly class WhitelistKeysRule implements NormalizationRule
 {
     #[\Override]
     public function normalize(mixed $value, NormalizationContext $context): mixed
     {
-        if (! \is_array($value)) {
-            return $value;
-        }
-        /** @var list<string> $keys */
-        $keys = $context->getParameter('keys', []);
+        $keys = Keys::named($context);
 
-        return array_intersect_key($value, array_flip($keys));
+        return is_array($value) ? array_intersect_key($value, $keys) : $value;
     }
 
     #[\Override]
     public function denormalize(mixed $value, NormalizationContext $context): mixed
     {
-        return $value;
+        return $this->normalize($value, $context);
     }
 
     #[\Override]
-    public function supportsNormalization(mixed $value, NormalizationContext $context): bool
-    {
-        return \is_array($value);
-    }
-
-    #[\Override]
-    public function supportsDenormalization(mixed $data, string $type, NormalizationContext $context): bool
-    {
-        return false;
-    }
-
-    #[\Override]
-    public function getName(): string
+    public function name(): string
     {
         return 'filter.whitelist_keys';
     }

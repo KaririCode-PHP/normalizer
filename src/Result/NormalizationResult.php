@@ -4,109 +4,79 @@ declare(strict_types=1);
 
 namespace KaririCode\Normalizer\Result;
 
-/**
- * @package  KaririCode\Normalizer\Result
- * @author   Walmir Silva <walmir.silva@kariricode.org>
- * @since    3.1.0 ARFA 1.3
- */
-final class NormalizationResult
-{
-    /** @var list<FieldNormalization> */
-    private array $normalizations = [];
+use KaririCode\Normalizer\Core\DataPath;
 
+// ── Result: NormalizationResult ──────────────────────────────────────
+// The input, its normalized copy and every change between them.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Holds the input as it came, the converted copy with the same shape
+ * (normalized or denormalized), and the changes the rules made in order.
+ * Fields are read by dotted path. changedFields(), changesFor() and
+ * changeCount() read the record of changes, which is empty when tracking
+ * is off; wasChanged() and isFieldChanged() compare the data itself.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $result = $engine->normalize(['meta' => ['c' => 1, 'a' => null, 'b' => 2]], ['meta' => ['compact', 'sort_keys']]);
+ *     $result->get('meta');        // ['b' => 2, 'c' => 1]
+ *     $result->changesFor('meta'); // compact, then sort_keys
+ *
+ * References: ADR-002; SPEC-001 §6.
+ */
+final readonly class NormalizationResult
+{
     /**
-     * @param array<string, mixed> $originalData
-     * @param array<string, mixed> $normalizedData
+     * @param array<array-key, mixed> $original
+     * @param array<array-key, mixed> $converted
+     * @param list<FieldChange> $changes
      */
     public function __construct(
-        private readonly array $originalData,
-        private array $normalizedData,
-    ) {
-    }
-
-    /** @return array<string, mixed> */
-    public function getOriginalData(): array
-    {
-        return $this->originalData;
-    }
-
-    /** @return array<string, mixed> */
-    public function getNormalizedData(): array
-    {
-        return $this->normalizedData;
-    }
+        public array $original,
+        public array $converted,
+        public array $changes = [],
+    ) {}
 
     public function get(string $field): mixed
     {
-        return $this->normalizedData[$field] ?? null;
+        return DataPath::value($this->converted, $field);
     }
 
-    public function wasNormalized(): bool
+    public function wasChanged(): bool
     {
-        return $this->originalData !== $this->normalizedData;
+        return $this->original !== $this->converted;
     }
 
-    public function isFieldNormalized(string $field): bool
+    public function isFieldChanged(string $field): bool
     {
-        if (! \array_key_exists($field, $this->originalData)) {
-            return \array_key_exists($field, $this->normalizedData);
-        }
-
-        return ($this->originalData[$field] ?? null) !== ($this->normalizedData[$field] ?? null);
+        return DataPath::value($this->original, $field) !== DataPath::value($this->converted, $field);
     }
 
-    /** @return list<string> */
-    public function normalizedFields(): array
+    /**
+     * @return list<string> the fields changes were recorded for, in the order they changed
+     */
+    public function changedFields(): array
     {
-        return array_values(array_filter(
-            array_keys($this->normalizedData),
-            fn (string $f): bool => $this->isFieldNormalized($f),
-        ));
+        return array_values(array_unique(array_map(static fn(FieldChange $change): string => $change->field, $this->changes)));
     }
 
-    public function addNormalization(FieldNormalization $normalization): void
+    /**
+     * @return list<FieldChange>
+     */
+    public function changesFor(string $field): array
     {
-        $this->normalizations[] = $normalization;
+        return array_values(array_filter($this->changes, static fn(FieldChange $change): bool => $change->field === $field));
     }
 
-    public function setNormalizedValue(string $field, mixed $value): void
+    public function changeCount(): int
     {
-        $this->normalizedData[$field] = $value;
-    }
-
-    /** @return list<FieldNormalization> */
-    public function getNormalizations(): array
-    {
-        return $this->normalizations;
-    }
-
-    /** @return list<FieldNormalization> */
-    public function normalizationsFor(string $field): array
-    {
-        return array_values(array_filter(
-            $this->normalizations,
-            static fn (FieldNormalization $n): bool => $n->field === $field,
-        ));
-    }
-
-    public function normalizationCount(): int
-    {
-        return \count(array_filter(
-            $this->normalizations,
-            static fn (FieldNormalization $n): bool => $n->wasNormalized(),
-        ));
-    }
-
-    public function merge(self $other): self
-    {
-        $merged = new self(
-            [...$this->originalData, ...$other->originalData],
-            [...$this->normalizedData, ...$other->normalizedData],
-        );
-        foreach ([...$this->normalizations, ...$other->normalizations] as $n) {
-            $merged->addNormalization($n);
-        }
-
-        return $merged;
+        return count($this->changes);
     }
 }

@@ -6,47 +6,76 @@ namespace KaririCode\Normalizer\Rule\Type;
 
 use KaririCode\Normalizer\Contract\NormalizationContext;
 use KaririCode\Normalizer\Contract\NormalizationRule;
+use KaririCode\Normalizer\Exception\InvalidRuleException;
 
-/** Parameters: precision (int, default 2).
- * @package  KaririCode\Normalizer\Rule\Type
- * @author   Walmir Silva <walmir.silva@kariricode.org>
- * @since    3.1.0 ARFA 1.3
+// ── Rule: FloatToStringRule ──────────────────────────────────────────
+// Floats to decimal strings, and decimal strings back to floats.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Writes a finite float as the shortest string that reads back as the
+ * same float, ".0" when integral ("0.1", "3.0", "1.0E+25"), or, with
+ * 'precision', rounded half away from zero to that many decimals
+ * ("12.50"). denormalize() reads decimal strings, with an optional sign,
+ * fraction and exponent, into finite floats. INF, NAN, other values and
+ * other strings (" 1.5", "1,5", "0x1A", "1e999") are returned unchanged.
+ *
+ * Preconditions: 'precision', when set, is an int of 0 or more.
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     ['price' => [['float_to_string', ['precision' => 2]]]]
+ *
+ * References: ADR-002; SPEC-002 §2.
  */
 final readonly class FloatToStringRule implements NormalizationRule
 {
     #[\Override]
     public function normalize(mixed $value, NormalizationContext $context): mixed
     {
-        if (! \is_float($value)) {
+        $precision = self::precision($context);
+
+        if (!is_float($value) || !is_finite($value)) {
             return $value;
         }
-        /** @var int $precision */
-        $precision = $context->getParameter('precision', 2);
 
-        return number_format($value, $precision, '.', '');
+        return $precision === null
+            ? var_export($value, true)
+            : number_format(num: $value, decimals: $precision, decimal_separator: '.', thousands_separator: '');
     }
 
     #[\Override]
     public function denormalize(mixed $value, NormalizationContext $context): mixed
     {
-        return \is_string($value) && is_numeric($value) ? (float) $value : $value;
+        if (!is_string($value) || preg_match('/\A-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?\z/', $value) !== 1) {
+            return $value;
+        }
+
+        $float = (float) $value;
+
+        return is_finite($float) ? $float : $value;
     }
 
     #[\Override]
-    public function supportsNormalization(mixed $value, NormalizationContext $context): bool
-    {
-        return \is_float($value);
-    }
-
-    #[\Override]
-    public function supportsDenormalization(mixed $data, string $type, NormalizationContext $context): bool
-    {
-        return $type === 'float';
-    }
-
-    #[\Override]
-    public function getName(): string
+    public function name(): string
     {
         return 'type.float_to_string';
+    }
+
+    private static function precision(NormalizationContext $context): ?int
+    {
+        if (!$context->hasParameter('precision')) {
+            return null;
+        }
+
+        $precision = $context->intParameter('precision');
+
+        return $precision >= 0
+            ? $precision
+            : throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'precision', expected: 'an integer of 0 or more', given: (string) $precision);
     }
 }

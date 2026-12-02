@@ -4,73 +4,81 @@ declare(strict_types=1);
 
 namespace KaririCode\Normalizer\Provider;
 
+use Closure;
+use KaririCode\Contract\DI\BindableContainer;
+use KaririCode\Contract\DI\ServiceProvider;
+use KaririCode\Contract\Inspection\PropertyChangeApplier;
+use KaririCode\Contract\Inspection\PropertyInspector;
 use KaririCode\Normalizer\Configuration\NormalizerConfiguration;
+use KaririCode\Normalizer\Contract\RuleRegistry;
 use KaririCode\Normalizer\Core\AttributeNormalizer;
 use KaririCode\Normalizer\Core\InMemoryRuleRegistry;
 use KaririCode\Normalizer\Core\NormalizerEngine;
-use KaririCode\Normalizer\Rule\Collection;
-use KaririCode\Normalizer\Rule\Filter;
-use KaririCode\Normalizer\Rule\Format;
-use KaririCode\Normalizer\Rule\Object\DateTimeRule;
-use KaririCode\Normalizer\Rule\Object\EnumRule;
-use KaririCode\Normalizer\Rule\Object\ObjectToArrayRule;
-use KaririCode\Normalizer\Rule\Object\UuidRule;
-use KaririCode\Normalizer\Rule\Type;
+use KaririCode\Normalizer\Exception\ConfigurationException;
+
+// ── Provider: NormalizerServiceProvider ──────────────────────────────
+// Registers the normalizer in a kariricode/contract container.
+// ─────────────────────────────────────────────────────────────────────
 
 /**
- * Registers all 17 built-in normalization rules.
+ * Binds, as singletons, the rule registry with the built-in rules, the
+ * engine and the AttributeNormalizer. The AttributeNormalizer takes the
+ * PropertyInspector and the PropertyChangeApplier the container holds,
+ * so bind them (kariricode/property-inspector's implementations) before
+ * resolving it.
  *
- * @package KaririCode\Normalizer\Provider
- * @author  Walmir Silva <walmir.silva@kariricode.org>
- * @since   3.1.0 ARFA 1.3
+ * Preconditions: services are resolved after register(); a binding that
+ * resolves to the wrong type throws ConfigurationException.
+ *
+ * Thread-safety: immutable; the container owns the instances.
+ *
+ * Side effects: register() adds bindings to the container.
+ *
+ * Example:
+ *
+ *     (new NormalizerServiceProvider())->register($container);
+ *     $engine = $container->get(NormalizerEngine::class);
+ *
+ * References: kariricode/contract DI\ServiceProvider; ADR-006.
  */
-final class NormalizerServiceProvider
+final readonly class NormalizerServiceProvider implements ServiceProvider
 {
-    public function createRegistry(): InMemoryRuleRegistry
-    {
-        $registry = new InMemoryRuleRegistry();
-        $this->registerBuiltinRules($registry);
+    public function __construct(
+        private NormalizerConfiguration $configuration = new NormalizerConfiguration(),
+        private ?Closure $observer = null,
+    ) {}
 
-        return $registry;
+    #[\Override]
+    public function register(BindableContainer $container): void
+    {
+        $container->bind(abstract: RuleRegistry::class, concrete: static fn(): RuleRegistry => InMemoryRuleRegistry::withDefaults(), singleton: true);
+        $container->bind(abstract: NormalizerEngine::class, concrete: fn(): NormalizerEngine => new NormalizerEngine(
+            registry: self::service($container, RuleRegistry::class),
+            configuration: $this->configuration,
+            observer: $this->observer,
+        ), singleton: true);
+        $container->bind(abstract: AttributeNormalizer::class, concrete: static fn(): AttributeNormalizer => new AttributeNormalizer(
+            engine: self::service($container, NormalizerEngine::class),
+            inspector: self::service($container, PropertyInspector::class),
+            applier: self::service($container, PropertyChangeApplier::class),
+        ), singleton: true);
     }
 
-    public function createEngine(?NormalizerConfiguration $configuration = null): NormalizerEngine
+    #[\Override]
+    public function boot(): void {}
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $id
+     *
+     * @return T
+     */
+    private static function service(BindableContainer $container, string $id): object
     {
-        return new NormalizerEngine($this->createRegistry(), $configuration);
-    }
+        /** @var mixed $service */
+        $service = $container->get($id);
 
-    public function createAttributeNormalizer(?NormalizerConfiguration $configuration = null): AttributeNormalizer
-    {
-        return new AttributeNormalizer($this->createEngine($configuration));
-    }
-
-    private function registerBuiltinRules(InMemoryRuleRegistry $registry): void
-    {
-        // ── Object (4) ────────────────────────────────────────────
-        $registry->register('datetime', new DateTimeRule());
-        $registry->register('enum', new EnumRule());
-        $registry->register('object_to_array', new ObjectToArrayRule());
-        $registry->register('uuid', new UuidRule());
-
-        // ── Type (4) ──────────────────────────────────────────────
-        $registry->register('bool_to_string', new Type\BoolToStringRule());
-        $registry->register('int_to_string', new Type\IntToStringRule());
-        $registry->register('float_to_string', new Type\FloatToStringRule());
-        $registry->register('null_to_default', new Type\NullToDefaultRule());
-
-        // ── Collection (3) ────────────────────────────────────────
-        $registry->register('sort_keys', new Collection\SortKeysRule());
-        $registry->register('unique_values', new Collection\UniqueValuesRule());
-        $registry->register('compact', new Collection\CompactRule());
-
-        // ── Format (3) ────────────────────────────────────────────
-        $registry->register('snake_case_keys', new Format\SnakeCaseKeysRule());
-        $registry->register('camel_case_keys', new Format\CamelCaseKeysRule());
-        $registry->register('prefix_keys', new Format\PrefixKeysRule());
-
-        // ── Filter (3) ────────────────────────────────────────────
-        $registry->register('whitelist_keys', new Filter\WhitelistKeysRule());
-        $registry->register('blacklist_keys', new Filter\BlacklistKeysRule());
-        $registry->register('default_values', new Filter\DefaultValuesRule());
+        return $service instanceof $id ? $service : throw ConfigurationException::invalidBinding(id: $id, type: get_debug_type($service));
     }
 }

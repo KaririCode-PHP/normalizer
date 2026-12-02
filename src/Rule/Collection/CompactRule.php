@@ -7,25 +7,41 @@ namespace KaririCode\Normalizer\Rule\Collection;
 use KaririCode\Normalizer\Contract\NormalizationContext;
 use KaririCode\Normalizer\Contract\NormalizationRule;
 
-/** Removes null and empty-string values from an array.
- * @package  KaririCode\Normalizer\Rule\Collection
- * @author   Walmir Silva <walmir.silva@kariricode.org>
- * @since    3.1.0 ARFA 1.3
+// ── Rule: CompactRule ────────────────────────────────────────────────
+// Arrays without null and empty-string entries.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Drops the entries of an array that are null or the empty string;
+ * false, 0, "0" and empty arrays stay. A list stays a list; a map keeps
+ * the keys of the entries it keeps. Nested arrays are not walked.
+ * denormalize() returns the value unchanged: the dropped entries are not
+ * recorded. Other values are returned unchanged.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     ['phones' => ['compact']]
+ *
+ * References: ADR-002; SPEC-002 §3.
  */
 final readonly class CompactRule implements NormalizationRule
 {
     #[\Override]
     public function normalize(mixed $value, NormalizationContext $context): mixed
     {
-        if (! \is_array($value)) {
+        if (!is_array($value)) {
             return $value;
         }
 
-        return array_filter(
-            $value,
-            static fn (mixed $v, string|int $k): bool => $v !== null && $v !== '' && $k !== '',
-            ARRAY_FILTER_USE_BOTH,
-        );
+        $kept = array_filter($value, static fn(mixed $item): bool => $item !== null && $item !== '');
+
+        return array_is_list($value) ? array_values($kept) : $kept;
     }
 
     #[\Override]
@@ -35,19 +51,7 @@ final readonly class CompactRule implements NormalizationRule
     }
 
     #[\Override]
-    public function supportsNormalization(mixed $value, NormalizationContext $context): bool
-    {
-        return \is_array($value);
-    }
-
-    #[\Override]
-    public function supportsDenormalization(mixed $data, string $type, NormalizationContext $context): bool
-    {
-        return false;
-    }
-
-    #[\Override]
-    public function getName(): string
+    public function name(): string
     {
         return 'collection.compact';
     }

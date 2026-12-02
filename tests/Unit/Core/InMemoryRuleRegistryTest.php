@@ -6,46 +6,101 @@ namespace KaririCode\Normalizer\Tests\Unit\Core;
 
 use KaririCode\Normalizer\Core\InMemoryRuleRegistry;
 use KaririCode\Normalizer\Exception\InvalidRuleException;
+use KaririCode\Normalizer\Exception\NormalizerCode;
+use KaririCode\Normalizer\Rule\Collection\CompactRule;
+use KaririCode\Normalizer\Rule\Collection\SortKeysRule;
+use KaririCode\Normalizer\Rule\Collection\UniqueValuesRule;
+use KaririCode\Normalizer\Rule\Filter\BlacklistKeysRule;
+use KaririCode\Normalizer\Rule\Filter\DefaultValuesRule;
+use KaririCode\Normalizer\Rule\Filter\WhitelistKeysRule;
+use KaririCode\Normalizer\Rule\Format\CamelCaseKeysRule;
+use KaririCode\Normalizer\Rule\Format\PrefixKeysRule;
+use KaririCode\Normalizer\Rule\Format\SnakeCaseKeysRule;
 use KaririCode\Normalizer\Rule\Object\DateTimeRule;
+use KaririCode\Normalizer\Rule\Object\EnumRule;
+use KaririCode\Normalizer\Rule\Object\ObjectToArrayRule;
+use KaririCode\Normalizer\Rule\Object\UuidRule;
+use KaririCode\Normalizer\Rule\Type\BoolToStringRule;
+use KaririCode\Normalizer\Rule\Type\FloatToStringRule;
+use KaririCode\Normalizer\Rule\Type\IntToStringRule;
+use KaririCode\Normalizer\Rule\Type\NullToDefaultRule;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(InMemoryRuleRegistry::class)]
+// ── Unit: InMemoryRuleRegistryTest ───────────────────────────────────
+// The 17 aliases and the registry's refusals.
+// ─────────────────────────────────────────────────────────────────────
+
+#[CoversClass(InMemoryRuleRegistry::class)]
 final class InMemoryRuleRegistryTest extends TestCase
 {
-    public function testRegisterAndResolve(): void
+    #[Test]
+    public function theDefaultsAreTheSeventeenBuiltInRules(): void
     {
-        $registry = new InMemoryRuleRegistry();
-        $rule = new DateTimeRule();
-        $registry->register('dt', $rule);
-        $this->assertTrue($registry->has('dt'));
-        $this->assertSame($rule, $registry->resolve('dt'));
+        $registry = InMemoryRuleRegistry::withDefaults();
+        $expected = [
+            'datetime' => DateTimeRule::class,
+            'enum' => EnumRule::class,
+            'object_to_array' => ObjectToArrayRule::class,
+            'uuid' => UuidRule::class,
+            'bool_to_string' => BoolToStringRule::class,
+            'int_to_string' => IntToStringRule::class,
+            'float_to_string' => FloatToStringRule::class,
+            'null_to_default' => NullToDefaultRule::class,
+            'sort_keys' => SortKeysRule::class,
+            'unique_values' => UniqueValuesRule::class,
+            'compact' => CompactRule::class,
+            'snake_case_keys' => SnakeCaseKeysRule::class,
+            'camel_case_keys' => CamelCaseKeysRule::class,
+            'prefix_keys' => PrefixKeysRule::class,
+            'whitelist_keys' => WhitelistKeysRule::class,
+            'blacklist_keys' => BlacklistKeysRule::class,
+            'default_values' => DefaultValuesRule::class,
+        ];
+
+        self::assertSame(array_keys($expected), $registry->aliases());
+
+        foreach ($expected as $alias => $class) {
+            self::assertTrue($registry->has($alias));
+            self::assertInstanceOf($class, $registry->resolve($alias));
+            self::assertSame($registry->resolve($alias), $registry->resolve($alias));
+        }
     }
 
-    public function testDuplicateThrows(): void
+    #[Test]
+    public function applicationsRegisterTheirOwnRules(): void
     {
         $registry = new InMemoryRuleRegistry();
-        $registry->register('dt', new DateTimeRule());
-        $this->expectException(InvalidRuleException::class);
-        $registry->register('dt', new DateTimeRule());
+        $rule = new IntToStringRule();
+
+        self::assertSame([], $registry->aliases());
+        self::assertFalse($registry->has('money'));
+        $registry->register('money', $rule);
+        self::assertTrue($registry->has('money'));
+        self::assertSame($rule, $registry->resolve('money'));
+        self::assertSame(['money'], $registry->aliases());
     }
 
-    public function testUnknownThrows(): void
+    #[Test]
+    public function anAliasIsTakenOnceAndNeverEmpty(): void
     {
-        $this->expectException(InvalidRuleException::class);
-        new InMemoryRuleRegistry()->resolve('nope');
-    }
+        $registry = InMemoryRuleRegistry::withDefaults();
 
-    public function testAliases(): void
-    {
-        $registry = new InMemoryRuleRegistry();
-        $registry->register('dt', new DateTimeRule());
-        $registry->register('dt2', new DateTimeRule());
-        $this->assertSame(['dt', 'dt2'], $registry->aliases());
-    }
+        foreach ([
+            [static fn() => $registry->register('enum', new EnumRule()), NormalizerCode::DuplicateRuleAlias, '[NRM_3601] A rule is already registered under the alias "enum".'],
+            [static fn() => $registry->register('', new EnumRule()), NormalizerCode::InvalidRuleDefinition, '[NRM_3603] A rule alias must not be empty.'],
+            [static fn() => $registry->resolve('money'), NormalizerCode::UnknownRuleAlias, '[NRM_3602] No rule is registered under the alias "money".'],
+        ] as [$call, $code, $message]) {
+            try {
+                $call();
+                self::fail($message);
+            } catch (InvalidRuleException $exception) {
+                self::assertSame($code, $exception->errorCode);
+                self::assertSame($message, $exception->getMessage());
+            }
+        }
 
-    public function testHasReturnsFalseForMissingAlias(): void
-    {
-        $registry = new InMemoryRuleRegistry();
-        $this->assertFalse($registry->has('nonexistent'));
+        self::assertCount(17, $registry->aliases());
     }
 }
