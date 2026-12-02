@@ -1,0 +1,38 @@
+# KaririCode\Normalizer — Documentation
+
+## Architecture
+
+```
+array of fields + rule map ─────────────► NormalizerEngine::normalize(data, map)
+                                             │  every definition resolved and checked first (RuleRegistry, InvalidRuleException)
+object + #[Normalize] ─► AttributeNormalizer │  NormalizationStartedEvent ─► observer
+   PropertyInspector (kariricode/contract)   │  per field present: rules in order, RuleContext (field, data, parameters)
+   AttributeRules (the handler) ─────────────┤  NormalizationResult (original, converted, FieldChange per change)
+                                             └  NormalizationCompletedEvent ─► observer
+
+plain array + the same map ─────────────► NormalizerEngine::denormalize(data, map)
+                                             │  per field present: each rule's inverse, last rule first
+array ─► AttributeNormalizer::denormalize ───┤  declared properties only, PropertyType (no coercion)
+   PropertyChangeApplier ─► a copy ◄─────────┘  DenormalizedObject (the copy, the result)
+
+rules: Object (datetime, enum, object_to_array, uuid), Type (bool, int, float, null), Collection (sort_keys, unique_values, compact),
+       Format (snake_case_keys, camel_case_keys, prefix_keys), Filter (whitelist_keys, blacklist_keys, default_values)
+kariricode/processor-pipeline ─► NormalizationProcessor, DenormalizationProcessor (contract Processor)
+kariricode/contract container ─► NormalizerServiceProvider: registry, engine, AttributeNormalizer
+```
+
+## Index
+
+| Document | Subject |
+|---|---|
+| [ADR-001](adr/ADR-001-rules-registry-and-checked-maps.md) | Rules behind a registry; rule maps and parameters checked before the data |
+| [ADR-002](adr/ADR-002-plain-forms-both-ways.md) | Every rule both ways; unchanged when not convertible; the map run backwards |
+| [ADR-003](adr/ADR-003-attributes-through-the-inspection-ports.md) | Opt-in `#[Normalize]` through the kariricode/contract Inspection ports; type-checked copies |
+| [ADR-004](adr/ADR-004-error-codes-and-families.md) | Error codes NRM 3600–3699 on the exception families |
+| [ADR-005](adr/ADR-005-keys-without-lost-entries.md) | Key cases and prefixes that never lose an entry |
+| [ADR-006](adr/ADR-006-observer-and-contract-integrations.md) | The observer, the contract Processor and ServiceProvider |
+| [ADR-007](adr/ADR-007-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit 1.3.1 |
+| [ADR-008](adr/ADR-008-dates-read-strictly.md) | Dates with microseconds, read strictly in a known zone |
+| [SPEC-001](spec/SPEC-001-normalization-engine.md) | The engine: rules, context, registry, results, attributes, events, integrations |
+| [SPEC-002](spec/SPEC-002-rule-reference.md) | The 17 rules |
+| [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | Quality record against Spec V4.3.3 |

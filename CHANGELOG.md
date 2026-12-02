@@ -1,0 +1,96 @@
+# Changelog
+
+All notable changes to `kariricode/normalizer` are documented here. The
+format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [3.2.0] - 2026-12-02
+
+The first tagged release. It keeps the 3.x numbering of the March 2026
+design, whose engine and attribute specifications were written as 3.2.0
+and whose rule reference as 3.1.0; nothing was tagged or published on
+Packagist before, so the only earlier code is the `main` branch
+(`dev-main`). The 17 rules keep their aliases; the engine, the
+attribute support, the errors and every rule's behaviour were rebuilt.
+
+### Spec V4.3.3 conformance (2026-12-02)
+
+**Breaking** (against `dev-main`)
+
+- Requires `kariricode/contract` ^2.12 and `kariricode/exception`
+  ^2.0.2; `kariricode/property-inspector` moves from `require` to
+  `suggest` and is reached through the kariricode/contract Inspection
+  ports (ADR-003).
+- `NormalizationRule` is `normalize()`, `denormalize()` and `name()`;
+  `supportsNormalization()`, `supportsDenormalization()` and `getName()`
+  are gone. A rule returns what it cannot convert unchanged (ADR-002).
+- The context is `NormalizationContext` with `$field`, `$data`,
+  `$parameters` and typed readers that refuse a parameter of the wrong
+  type; `NormalizationContextImpl`, the format, target type and depth
+  are gone (ADR-001).
+- `denormalize()` runs a field's rules in reverse order, so one map
+  serves both directions (ADR-002).
+- Rule maps are checked before the data is read: an unknown alias, a
+  malformed definition or a missing parameter throws on the first call.
+- `AttributeNormalizer::normalize(object)` returns a
+  `NormalizationResult`; `denormalize(array, object)` returns a
+  `DenormalizedObject` with a copy of the target, declared properties
+  only, values checked against their types (ADR-003).
+- `ProcessorBridge` became `NormalizationProcessor` and
+  `DenormalizationProcessor` (contract `Processor`); `FieldNormalization`
+  became `FieldChange`; `NormalizationException` became the marker
+  `NormalizerException` with six coded exceptions (ADR-004).
+- `datetime` writes `Y-m-d\TH:i:s.uP` unless `format` is set (ATOM
+  before); `float_to_string` writes the shortest exact form unless
+  `precision` is set (2 decimals before); `enum` reads cases through
+  `enum_class`; `object_to_array` builds `class` on the way back.
+
+**Fixed**
+
+- `AttributeNormalizer::denormalize()` wrote every key of the data that
+  named a property, undeclared and private properties included
+  (`['isAdmin' => true, 'role' => 'admin']` set both, with
+  property-inspector 2.1.0); only `#[Normalize]` properties are written
+  now, into a copy of a target, with their types checked (ADR-003).
+- `object_to_array` threw an `Error` on an object with an uninitialized
+  typed property, and its deep conversion cast nested objects to arrays,
+  leaking private and protected properties under NUL-prefixed keys; it
+  now reads public, initialized properties only and leaves a graph with
+  a cycle unchanged.
+- `unique_values` compared loosely (`[1, "1", true]` became `[1]`) and
+  turned maps into lists; it now compares with `===` and keeps a map's
+  keys.
+- `snake_case_keys`, `camel_case_keys` and `prefix_keys` overwrote an
+  entry when two keys got the same name (`userName` and `user_name`);
+  the map is now returned unchanged.
+- `float_to_string` rounded to 2 decimals by default (0.1 + 0.2 became
+  `"0.30"`), and read `" 1.5"` and `"1e999"` (as INF) back; floats now
+  keep every digit and only finite decimal text reads back.
+- `datetime` dropped microseconds, read `2026-02-30` as 2 March and
+  filled the fields a format lacks with the current time; dates now keep
+  their microseconds and are read strictly, missing fields at zero
+  (ADR-008).
+- `int_to_string` read `"012"` as 12 and `"9223372036854775808"` as
+  PHP_INT_MAX; only the decimal form of an int in range reads back now.
+- `uuid` kept the braces of `{…}` UUIDs; every accepted form now becomes
+  the canonical lowercase string.
+
+**Added**
+
+- Error codes NRM 3600–3699 (`NormalizerCode`) on the
+  kariricode/exception families (ADR-004).
+- The `class` parameter of `datetime`, `object_to_array` and `uuid`;
+  `timezone` for `datetime`; `recursive` for the key-case rules;
+  validation of every rule parameter.
+- `NormalizerServiceProvider` for kariricode/contract containers; events
+  carry the operation.
+- The quality gates of Spec V4.3.3 §29.1 through KaririCode Devkit 1.3.1,
+  a committed `composer.lock`, CI with pinned actions, the conformance
+  suite, this changelog, SECURITY.md and CONTRIBUTING.md (ADR-007).
+
+## [0.1.0] - 2024-10-13
+
+Project setup on `main` (PHP 8.3, development tools in `require-dev`);
+never tagged.

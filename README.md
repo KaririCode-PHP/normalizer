@@ -1,496 +1,275 @@
 # KaririCode Normalizer
 
-<div align="center">
+[![CI](https://github.com/KaririCode-PHP/normalizer/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/normalizer/actions/workflows/ci.yml)
+![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4)
+![ARFA 1.3 level 1](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)
+![License MIT](https://img.shields.io/badge/license-MIT-green)
 
-[![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
-[![PHPStan Level 9](https://img.shields.io/badge/PHPStan-Level%209-4F46E5)](https://phpstan.org/)
-[![Psalm](https://img.shields.io/badge/Psalm-Level%201-4F46E5)](https://psalm.dev/)
-[![Tests](https://img.shields.io/badge/Tests-143%20passing-22c55e)](tests/)
-[![Coverage](https://img.shields.io/badge/Coverage-100%25-22c55e)](tests/)
-[![Rules](https://img.shields.io/badge/Rules-17-22c55e)](src/Rule/)
-[![ARFA](https://img.shields.io/badge/ARFA-1.3-F97316)](https://kariricode.org)
-[![KaririCode Framework](https://img.shields.io/badge/KaririCode-Framework-F97316)](https://kariricode.org)
+Bidirectional normalization for PHP 8.4: dates, enum cases, UUIDs,
+objects and scalars written in a plain form and read back into what they
+were. A rule map names the rules of each field; `normalize()` runs them
+in order and `denormalize()` runs their inverses, last rule first, so
+one map serves both directions. A value a rule cannot convert is
+returned unchanged, never cast or cut; key rules refuse a renaming that
+would lose an entry. DTOs normalize through opt-in `#[Normalize]`
+attributes and are filled back as type-checked copies. Part of the
+KaririCode Framework; Spec V4.3.3, ARFA 1.3 level 1.
 
-**Bidirectional object ↔ array normalization for PHP 8.4+.**  
-17 built-in rules · zero dependencies · attribute-driven · fully reversible.
+## 1. Features
 
-[Installation](#installation) · [Quick Start](#quick-start) · [All 17 Rules](#all-17-rules) · [Attribute API](#attribute-api) · [CI Integration](#ci-integration) · [Architecture](#architecture)
+- **17 rules, both ways** — objects (`datetime`, `enum`,
+  `object_to_array`, `uuid`), types (`bool_to_string`, `int_to_string`,
+  `float_to_string`, `null_to_default`), collections (`sort_keys`,
+  `unique_values`, `compact`), key formats (`snake_case_keys`,
+  `camel_case_keys`, `prefix_keys`) and filters (`whitelist_keys`,
+  `blacklist_keys`, `default_values`) — and a registry for your own
+  (SPEC-002).
+- **Round trips without losses** — dates keep their microseconds and
+  offset, floats every digit, integers read back only from their decimal
+  form; what does not convert stays as it was (ADR-002, ADR-008).
+- **Checked rule maps** — every definition and parameter is checked
+  before the data is read, so a mistake throws `InvalidRuleException` on
+  the first call (ADR-001).
+- **No lost entries** — two keys that would end up with one name leave
+  the map as it was (ADR-005).
+- **Attributes** — `#[Normalize]` opts a property in with its rules;
+  denormalizing writes into a **copy** of a target through the
+  kariricode/contract `PropertyChangeApplier`, declared properties only,
+  values checked against their types (ADR-003).
+- **Integrations** — `NormalizationProcessor` and
+  `DenormalizationProcessor` for pipelines (contract `Processor`), a
+  `ServiceProvider`, an observer for events (ADR-006).
+- **No dependencies** beyond kariricode/contract and
+  kariricode/exception.
 
-</div>
-
----
-
-## The Problem
-
-PHP serialization pipelines collapse as soon as your domain types leave the domain layer:
-
-```php
-// DateTimeImmutable, BackedEnum, and nested objects aren't JSON-serialisable out of the box.
-json_encode($apiResponse);
-// → TypeError: DateTimeImmutable could not be encoded
-// → BackedEnum becomes {"name":"Active","value":"active"} — exposing internals
-// → no round-trip: you cannot rebuild the object from the serialised form
-
-// Manual "normalisation" explodes in every controller and service:
-$data['createdAt'] = $dto->createdAt->format(DateTimeInterface::ATOM);
-$data['status']    = $dto->status->value;
-$data['tags']      = array_unique($dto->tags);
-// 👆 Repeated in dozens of places — no contract, no reversal, no testability.
-```
-
-## The Solution
-
-```php
-use KaririCode\Normalizer\Core\NormalizerEngine;
-use KaririCode\Normalizer\Provider\NormalizerServiceProvider;
-
-$engine = (new NormalizerServiceProvider())->createEngine();
-
-// Object → portable array (normalize)
-$result = $engine->normalize(
-    data: [
-        'createdAt' => new \DateTimeImmutable('2025-06-15T10:30:00+00:00'),
-        'status'    => Status::Active,
-        'tags'      => ['php', 'php', 'arfa'],
-    ],
-    fieldRules: [
-        'createdAt' => ['datetime'],
-        'status'    => ['enum'],
-        'tags'      => ['unique_values', 'sort_keys'],
-    ],
-);
-
-// $result->get('createdAt') === "2025-06-15T10:30:00+00:00"
-// $result->get('status')    === "active"
-// $result->get('tags')      === ['arfa', 'php']
-
-// Array → object (denormalize — full round-trip)
-$restored = $engine->denormalize(
-    $result->getNormalizedData(),
-    ['createdAt' => ['datetime'], 'status' => [['enum', ['enum_class' => Status::class]]]],
-);
-// $restored['createdAt'] instanceof DateTimeImmutable ✓
-// $restored['status']    === Status::Active           ✓
-```
-
----
-
-## Features
-
-- ✅ **Bidirectional pipeline** — `normalize()` and `denormalize()` are first-class citizens  
-- ✅ **17 built-in rules** across 5 categories (Collection, Filter, Format, Object, Type)  
-- ✅ **Attribute-driven API** — annotate DTOs with `#[Normalize]`, zero boilerplate  
-- ✅ **Zero external dependencies** — only `kariricode/property-inspector` for reflection caching  
-- ✅ **PHPStan Level 9 + Psalm Level 1** — full static-analysis compliance  
-- ✅ **100% test coverage** — 143 tests, 364 assertions, 100% Classes/Methods/Lines  
-- ✅ **ARFA 1.3 compliant** — `final readonly` domain classes, immutable context, `#[Override]`  
-- ✅ **ProcessorBridge** — drop-in integration with the KaririCode Transformer pipeline  
-
----
-
-## Requirements
-
-| Requirement | Version |
-|-------------|---------|
-| PHP | 8.4+ |
-| Composer | 2.x |
-| kariricode/property-inspector | ^2.0 |
-
----
-
-## Installation
+## 2. Installation
 
 ```bash
 composer require kariricode/normalizer
+composer require kariricode/property-inspector   # only for #[Normalize] on objects
 ```
 
----
+PHP 8.4 or later, with the mbstring extension.
 
-## Quick Start
-
-### 1. Engine API (explicit field rules)
+## 3. Quick Start
 
 ```php
-use KaririCode\Normalizer\Provider\NormalizerServiceProvider;
+<?php
 
-$engine = (new NormalizerServiceProvider())->createEngine();
+declare(strict_types=1);
 
-$result = $engine->normalize(
-    data:       ['price' => 3.14159, 'keys' => ['B' => 2, 'A' => 1]],
-    fieldRules: ['price' => [['float_to_string', ['precision' => 2]]], 'keys' => ['sort_keys']],
-);
+use KaririCode\Normalizer\Core\NormalizerEngine;
 
-echo $result->get('price'); // "3.14"
-echo json_encode($result->get('keys')); // {"A":1,"B":2}
+require __DIR__ . '/vendor/autoload.php';
+
+enum Status: string { case Active = 'active'; case Blocked = 'blocked'; }
+
+$engine = new NormalizerEngine();
+
+$map = [
+    'createdAt' => [['datetime', ['timezone' => 'UTC']]],
+    'status' => [['enum', ['enum_class' => Status::class]]],
+    'total' => ['float_to_string'],
+    'paid' => ['bool_to_string'],
+    'meta' => [['snake_case_keys', ['recursive' => true]], 'sort_keys'],
+];
+
+$plain = $engine->normalize([
+    'createdAt' => new DateTimeImmutable('2026-12-02 10:30:00.25', new DateTimeZone('America/Fortaleza')),
+    'status' => Status::Active,
+    'total' => 0.1 + 0.2,
+    'paid' => false,
+    'meta' => ['sourceChannel' => 'web', 'campaignName' => 'natal'],
+], $map)->converted;
+// ['createdAt' => '2026-12-02T13:30:00.250000+00:00', 'status' => 'active',
+//  'total' => '0.30000000000000004', 'paid' => 'false',
+//  'meta' => ['campaign_name' => 'natal', 'source_channel' => 'web']]
+
+$typed = $engine->denormalize($plain, $map)->converted;
+// a DateTimeImmutable in UTC, Status::Active, 0.30000000000000004, false,
+// ['campaignName' => 'natal', 'sourceChannel' => 'web']
 ```
 
-### 2. Attribute API (DTO-driven)
+## 4. Rules
+
+| Alias | `normalize()` | `denormalize()` | Parameters |
+|---|---|---|---|
+| `datetime` | a `DateTimeInterface` as text | text in the format, read strictly, to a date | `format` (`Y-m-d\TH:i:s.uP`), `timezone`, `class` |
+| `enum` | a case as its value, a pure case as its name | the value or name back to the case | `enum_class` (to read) |
+| `object_to_array` | public, initialized properties, nested objects too | a map to `class` through its constructor | `deep` (true), `class` |
+| `uuid` | any accepted form to lowercase, hyphenated | the canonical string, or `class::fromString()` | `class` |
+| `bool_to_string` | true and false as two words | either word, ignoring case | `true_value`, `false_value` |
+| `int_to_string` | an int in decimal | only the decimal form back to an int | — |
+| `float_to_string` | the shortest exact form, or rounded | decimal text to a finite float | `precision` |
+| `null_to_default` | null as the default | the default as null | `default` (`''`) |
+| `sort_keys` | maps sorted by key; lists keep their order | unchanged | `recursive` |
+| `unique_values` | values compared with `===`, first kept | unchanged | — |
+| `compact` | without null and `''` | unchanged | — |
+| `snake_case_keys` | keys to snake_case | keys to camelCase | `recursive` |
+| `camel_case_keys` | keys to camelCase | keys to snake_case | `recursive` |
+| `prefix_keys` | `prefix` on every key | `prefix` off | `prefix` |
+| `whitelist_keys` | only the keys named | the same | `keys` |
+| `blacklist_keys` | without the keys named | the same | `keys` |
+| `default_values` | the missing keys from `defaults` | the same | `defaults` |
+
+Values a rule does not handle, and values it cannot convert (`"042"` for
+`int_to_string`, `"2026-02-30"` for `datetime`, a map that does not fit
+the constructor of `class`), are returned unchanged.
+[SPEC-002](docs/spec/SPEC-002-rule-reference.md) gives each rule's exact
+behaviour.
+
+## 5. Rule Maps
+
+A map gives each field a list of rules; fields nest with dots
+(`address.city`). A rule is an alias, a `NormalizationRule` instance, or
+`[alias or rule, parameters]`:
+
+```php
+$map = [
+    'price' => [['float_to_string', ['precision' => 2]]],
+    'address.zip' => ['compact', new ZipRule()],
+    'tags' => ['compact', 'unique_values', ['sort_keys', ['recursive' => true]]],
+];
+```
+
+- Fields the input does not have are skipped; neither direction adds
+  keys.
+- `denormalize()` runs a field's rules backwards: with
+  `[['enum', ['enum_class' => Level::class]], 'int_to_string']`,
+  `Level::High` becomes `2`, then `"2"`, and `"2"` reads back as `2`,
+  then `Level::High`.
+- Register your own rules under an alias:
+  `$registry = InMemoryRuleRegistry::withDefaults(); $registry->register('money', new MoneyRule());`
+  and pass it to the engine.
+
+## 6. Attributes
 
 ```php
 use KaririCode\Normalizer\Attribute\Normalize;
-use KaririCode\Normalizer\Provider\NormalizerServiceProvider;
+use KaririCode\Normalizer\Core\AttributeNormalizer;
+use KaririCode\PropertyInspector\Core\ReflectionChangeApplier;
+use KaririCode\PropertyInspector\Core\ReflectionPropertyInspector;
 
-final class UserProfileDTO
+final readonly class Customer
 {
     public function __construct(
-        #[Normalize('trim', 'lowercase')]
-        public string $email,
-
-        #[Normalize('datetime')]
-        public \DateTimeImmutable $joinedAt,
-
-        #[Normalize('unique_values', 'sort_keys')]
-        public array $tags,
+        #[Normalize('uuid')]
+        public string $id = '',
+        #[Normalize]                                              // carried as it is
+        public string $name = '',
+        #[Normalize(['datetime', ['timezone' => 'UTC']])]
+        public DateTimeImmutable $since = new DateTimeImmutable('@0'),
+        #[Normalize(['enum', ['enum_class' => Status::class]])]
+        public Status $status = Status::Active,
+        #[Normalize('int_to_string')]
+        public int $age = 0,
+        public string $passwordHash = '',                        // not declared: never read, never set
     ) {}
 }
 
-$provider    = new NormalizerServiceProvider();
-$normalizer  = $provider->createAttributeNormalizer($provider->createConfiguration());
+$normalizer = new AttributeNormalizer(new NormalizerEngine(), new ReflectionPropertyInspector(), new ReflectionChangeApplier());
 
-$dto    = new UserProfileDTO('  Alice@EXAMPLE.COM  ', new \DateTimeImmutable(), ['php', 'php', 'arfa']);
-$result = $normalizer->normalize($dto);
-
-// ['email' => 'alice@example.com', 'joinedAt' => '2025-…', 'tags' => ['arfa', 'php']]
+$plain = $normalizer->normalize($customer)->converted;          // ['id' => '…', 'name' => 'Ana', 'since' => '…', 'status' => 'active', 'age' => '41']
+$copy = $normalizer->denormalize(data: $plain, target: new Customer())->object;
 ```
 
----
+- Only declared properties are read or written: data cannot set
+  `passwordHash` (mass assignment). Keys no declared property has are
+  ignored; properties the data lacks keep the target's values.
+- `denormalize()` returns a `DenormalizedObject` with the copy (the
+  target itself when nothing applied) and the `NormalizationResult`.
+- A value must fit its property without coercion: `"41"` does not fit
+  an `int` — PHP's reflection would cast it — so
+  `PropertyMismatchException` is thrown. Converting is the rules' job;
+  the check never converts.
+- Rules go positionally: `#[Normalize('compact', ['sort_keys', ['recursive' => true]])]`;
+  named arguments throw `InvalidRuleException`.
 
-## Real-World Use Cases
+## 7. Results and Events
 
-### Use Case 1 — REST API Response Normalisation
-
-Build a portable JSON response from an aggregate root in one pipeline call:
+`normalize()` and `denormalize()` return a `NormalizationResult` with
+`original`, `converted` and `changes` (one `FieldChange` per rule that
+changed a value, when `NormalizerConfiguration::$trackChanges` is on, the
+default), and `get()`, `wasChanged()`, `isFieldChanged()`,
+`changedFields()`, `changesFor()` and `changeCount()`. An observer
+receives a `NormalizationStartedEvent` (fields, operation, timestamp) and
+a `NormalizationCompletedEvent` (result, operation, duration in ms) per
+call:
 
 ```php
-final class OrderResource
-{
-    #[Normalize('datetime')]
-    public \DateTimeImmutable $placedAt;
-
-    #[Normalize('enum')]
-    public OrderStatus $status;
-
-    #[Normalize([['float_to_string', ['precision' => 2]]])]
-    public float $totalAmount;
-
-    #[Normalize('unique_values', 'sort_keys')]
-    public array $tags;
-}
-
-// In your controller / response transformer:
-$array = $normalizer->normalize($order); // ← single call, zero manual casting
-header('Content-Type: application/json');
-echo json_encode($array);  // ← 100% JSON-safe
+$engine = new NormalizerEngine(observer: static fn (object $event) => $dispatcher->dispatch($event));
 ```
 
----
+Results and the completed event hold the data: log fields and counts,
+not values.
 
-### Use Case 2 — Import Pipeline (CSV / JSON → Domain Objects)
+## 8. Exceptions
 
-Denormalize a flat import record back into typed domain values:
+Every exception implements `NormalizerException` and carries a code from
+NRM 3600–3699:
+
+| Code | Exception | Family | Meaning |
+|---|---|---|---|
+| 3601–3606 | InvalidRuleException | Configuration | an alias registered twice or unknown, a malformed definition, a missing or invalid parameter, named arguments on `#[Normalize]` |
+| 3620 | ConfigurationException | Configuration | a container binding of the wrong type |
+| 3630 | PropertyMismatchException | Validation | a denormalized value that does not fit its property |
+| 3631 | InvalidAttributeException | Configuration | an object whose class declares no `#[Normalize]` property |
+| 3640 | UnsupportedInputException | Validation | a processor received something other than an array |
+
+Messages name fields, aliases, parameters, properties and types — never
+values.
+
+## 9. Integrations
 
 ```php
-$raw = [
-    'placedAt'    => '2025-10-01T08:00:00+00:00',
-    'status'      => 'pending',
-    'totalAmount' => '199.90',
-];
+use KaririCode\Normalizer\Integration\DenormalizationProcessor;
+use KaririCode\Normalizer\Integration\NormalizationProcessor;
+use KaririCode\ProcessorPipeline\Pipeline\Pipeline;
 
-$fieldRules = [
-    'placedAt'    => ['datetime'],
-    'status'      => [['enum', ['enum_class' => OrderStatus::class]]],
-    'totalAmount' => [['float_to_string', ['precision' => 2]]],  // string → float on denormalize
-];
+// kariricode/processor-pipeline 2, or anything that takes a contract Processor
+$export = new Pipeline([new NormalizationProcessor($engine, $map), new SerializationProcessor($serializer, 'csv')]);
+$import = new Pipeline([new DeserializationProcessor($serializer, 'json'), $sanitize, new DenormalizationProcessor($engine, $map), $validate]);
 
-$domain = $engine->denormalize($raw, $fieldRules);
-// $domain['placedAt']    instanceof DateTimeImmutable ✓
-// $domain['status']      === OrderStatus::Pending     ✓
-// $domain['totalAmount'] === 199.9                    ✓
+// a kariricode/contract container
+(new NormalizerServiceProvider())->register($container);
 ```
 
----
+The provider binds the registry, the engine and the
+`AttributeNormalizer` as singletons (bind a `PropertyInspector` and a
+`PropertyChangeApplier` for it).
 
-### Use Case 3 — Cache-Friendly DTO Serialisation
+## 10. Security
 
-Convert complex DTOs to a cache-storable array, rebuild on cache hit:
+The normalizer converts values; it does not validate them. Validate what
+you denormalize, keep `object_to_array`'s `class` and `uuid`'s `class` to
+classes your application chose, and prefer `whitelist_keys` to
+`blacklist_keys` on input. See [SECURITY.md](SECURITY.md) for the threat
+model and the ASVS 5.0 mapping.
 
-```php
-// Store: object → array (normalise)
-$serialised = $normalizer->normalize($productDTO);
-$cache->set("product:{$id}", $serialised, ttl: 3600);
+## 11. Development
 
-// Retrieve: array → object (denormalise)
-$data       = $cache->get("product:{$id}");
-$productDTO = $normalizer->denormalize($data, ProductDTO::class);
-```
-
-No custom serialisers, no manual `__sleep`/`__wakeup` — the bidirectional pipeline handles it.
-
----
-
-### Use Case 4 — Data Sanitisation Before Storage
-
-Apply key formatting, whitelist, and prefix rules before persisting:
-
-```php
-$engine->normalize(
-    data: $userInputArray,
-    fieldRules: [
-        'meta' => [
-            ['whitelist_keys', ['keys' => ['lang', 'theme', 'timezone']]],
-            'snake_case_keys',
-            ['prefix_keys', ['prefix' => 'pref_']],
-        ],
-    ],
-);
-// Only allowed keys survive, renamed to snake_case, prefixed.
-// Result: ['pref_lang' => 'en', 'pref_theme' => 'dark', 'pref_timezone' => 'UTC']
-```
-
----
-
-## All 17 Rules
-
-### Collection
-
-| Rule | Alias | normalize | denormalize | Description |
-|------|-------|-----------|-------------|-------------|
-| `SortKeysRule` | `sort_keys` | ✅ | — | Sort array keys alphabetically |
-| `UniqueValuesRule` | `unique_values` | ✅ | — | Remove duplicate values |
-| `CompactRule` | `compact` | ✅ | — | Remove null/empty values |
-
-### Filter
-
-| Rule | Alias | Parameters | Description |
-|------|-------|------------|-------------|
-| `WhitelistKeysRule` | `whitelist_keys` | `keys: list<string>` | Keep only specified keys |
-| `BlacklistKeysRule` | `blacklist_keys` | `keys: list<string>` | Remove specified keys |
-| `DefaultValuesRule` | `default_values` | `defaults: array<string, mixed>` | Fill missing keys with defaults *(denormalize)* |
-
-### Format
-
-| Rule | Alias | Parameters | Description |
-|------|-------|------------|-------------|
-| `SnakeCaseKeysRule` | `snake_case_keys` | — | camelCase → snake_case (normalize) / reverse (denormalize) |
-| `CamelCaseKeysRule` | `camel_case_keys` | — | snake_case → camelCase (normalize) / reverse (denormalize) |
-| `PrefixKeysRule` | `prefix_keys` | `prefix: string` | Add/remove key prefix bidirectionally |
-
-### Object
-
-| Rule | Alias | Parameters | Description |
-|------|-------|------------|-------------|
-| `DateTimeRule` | `datetime` | `format: string` (ISO 8601) | `DateTimeInterface` ↔ `string` |
-| `EnumRule` | `enum` | `enum_class: class-string` | `BackedEnum` ↔ scalar |
-| `ObjectToArrayRule` | `object_to_array` | — | `object`/`stdClass` ↔ `array` (deep) |
-| `UuidRule` | `uuid` | — | Normalise UUID to canonical lowercase format |
-
-### Type
-
-| Rule | Alias | Parameters | Description |
-|------|-------|------------|-------------|
-| `BoolToStringRule` | `bool_to_string` | `true_value`, `false_value` | `bool` ↔ `"true"/"false"` |
-| `IntToStringRule` | `int_to_string` | — | `int` ↔ `string` |
-| `FloatToStringRule` | `float_to_string` | `precision: int` (default 2) | `float` ↔ formatted string |
-| `NullToDefaultRule` | `null_to_default` | `default: mixed` | Replace `null` with a default value |
-
----
-
-## Attribute API
-
-Annotate DTO properties with `#[Normalize]`. Supports chaining multiple rules and parameterised rules:
-
-```php
-use KaririCode\Normalizer\Attribute\Normalize;
-
-final class ReportDTO
-{
-    // Single rule
-    #[Normalize('uuid')]
-    public string $id;
-
-    // Chained rules (applied left-to-right)
-    #[Normalize('trim', 'lowercase')]
-    public string $email;
-
-    // Parameterised rule via array tuple [alias, params]
-    #[Normalize(['float_to_string', ['precision' => 4]])]
-    public float $rate;
-
-    // Multiple rules with parameters
-    #[Normalize(
-        ['datetime', ['format' => 'Y-m-d']],
-    )]
-    public \DateTimeImmutable $reportDate;
-}
-```
-
-### Bidirectional Attribute Normalisation
-
-```php
-$provider   = new NormalizerServiceProvider();
-$normalizer = $provider->createAttributeNormalizer($provider->createConfiguration());
-
-// Object → array
-$array = $normalizer->normalize($dto);
-
-// Array → object (reconstructed via #[Normalize] metadata)
-$dto = $normalizer->denormalize($array, ReportDTO::class);
-```
-
----
-
-## Bidirectional Normalization
-
-Every rule in this library is designed for round-trip fidelity:
-
-```
-normalize()     →    portable array / scalar
-denormalize()   →    typed domain value
-```
-
-| Domain Type | Normalized Form | Denormalized Back |
-|-------------|-----------------|-------------------|
-| `DateTimeImmutable` | ISO 8601 string | `DateTimeImmutable` |
-| `BackedEnum` | scalar (string/int) | `BackedEnum::from()` |
-| `stdClass` / object | `array` | — (one-way by default) |
-| `bool` | `"true"` / `"false"` | `true` / `false` |
-| `float` | `"3.14"` (precision) | `float` |
-| `int` | `"42"` | `int` |
-| `null` | default value | `null` (reverse) |
-
----
-
-## CI Integration
-
-This library ships with full **KaririCode Devkit** (`kcode.phar`) CI support:
-
-```yaml
-# .github/workflows/ci.yml (excerpt)
-- name: Run quality pipeline
-  run: |
-    kcode init
-    # Patch beStrictAboutCoverageMetadata for pcov compatibility
-        .kcode/phpunit.xml.dist
-    kcode quality
-```
-
-**What `kcode quality` runs:**
-
-| Tool | Level | Result |
-|------|-------|--------|
-| `php-cs-fixer` | KaririCode standard | ✅ |
-| `phpstan` | Level 9 | ✅ |
-| `psalm` | Level 1 | ✅ |
-| `phpunit` + `pcov` | 100% coverage | ✅ |
-
----
-
-## Architecture
-
-### Design Decisions
-
-| Decision | Rationale | ADR |
-|----------|-----------|-----|
-| `final readonly` on all domain classes | Enforce immutability; prevent inheritance anti-patterns | S7 — Immutability by Default |
-| `NormalizationContext` interface | Decouple rules from engine; enable context-driven parameterised rules | S1 — SRP |
-| `PropertyInspector` for attribute scanning | Reflection caching; zero manual `ReflectionClass` loops | S5 — DIP |
-| `#[\Override]` on every implementing method | Explicit contract; Psalm/PHPStan enforcement | S8 — Override Contracts |
-| `BackedEnum::from()` with prior `is_int|is_string` guard | Type safety for PHPStan L9; avoids fatal on float/null input | S14 — Type Safety |
-| `ProcessorBridge` adapter | Plug normalizer into kariricode-transformer pipeline without coupling | S3 — DRY / Adapter |
-
-### Internal Pipeline
-
-```
-normalize(data, fieldRules)
-    │
-    ├─ NormalizationContextImpl::create()     ← immutable context per field
-    │       └─ withField() / withParameters()
-    │
-    ├─ InMemoryRuleRegistry::resolve(alias)   ← O(1) alias lookup
-    │
-    └─ rule->normalize(value, context)        ← stateless transformation
-            └─ NormalizationResult             ← collect + expose result
-```
-
-### Project Stats
-
-| Metric | Value |
-|--------|-------|
-| Source files | 34 |
-| Test files | 22 |
-| Total source lines | 377 |
-| Rule classes | 17 |
-| External dependencies | 1 (`kariricode/property-inspector`) |
-| PHPUnit tests | 143 |
-| Assertions | 364 |
-| Line coverage | 100% |
-| Method coverage | 100% |
-| Class coverage | 100% |
-| PHPStan level | 9 (0 errors) |
-| Psalm level | 1 (0 errors) |
-
----
-
-## Ecosystem Integration
-
-| Library | Integration |
-|---------|-------------|
-| [kariricode/transformer](https://github.com/KaririCode-Framework/kariricode-transformer) | `ProcessorBridge` — plug normalizer into transformer pipeline |
-| [kariricode/validator](https://github.com/KaririCode-Framework/kariricode-validator) | Normalize input before validation or after |
-| [kariricode/serializer](https://github.com/KaririCode-Framework/kariricode-serializer) | Normalize complex types to JSON-safe arrays |
-| [kariricode/property-inspector](https://github.com/KaririCode-Framework/kariricode-property-inspector) | Reflection caching for `#[Normalize]` attribute scanning |
-| [kariricode/devkit](https://github.com/KaririCode-PHP/devkit) | `kcode quality` CI pipeline, PHPStan/Psalm/cs-fixer unified runner |
-
----
-
-## Development
-
-This package keeps no QA tools in `require-dev`. [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`) installs PHPUnit, PHPStan, Psalm, PHP-CS-Fixer and Rector into `.kcode/` (git-ignored) the first time a command needs them.
-
-Install `kcode` once (PHP 8.4+):
+The quality gates run through KaririCode Devkit (`kcode` 1.3.1), with
+the configs committed at the root; there is no `require-dev`, Docker or
+Makefile.
 
 ```bash
-wget https://github.com/KaririCode-PHP/devkit/releases/latest/download/kcode.phar
-chmod +x kcode.phar
-sudo mv kcode.phar /usr/local/bin/kcode
+composer install     # the runtime dependencies, from composer.lock
+kcode init           # the toolchain pinned in devkit.php, into .kcode/
+composer check       # style, PHPStan, Psalm, complexity, the three suites, mutation
+composer security    # validate, audit of both locks, secret scan
+composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 ```
 
-From the repository root:
+| Gate | Result |
+|---|---|
+| Tests | unit, integration and conformance suites; 100 % of lines covered |
+| Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
+| Mutation testing | MSI recorded in [QD-V433](docs/quality/QD-V433-COMPLIANCE.md) |
+| Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
 
-```bash
-composer install          # runtime dependencies only
-kcode init                # generate .kcode/ and install the toolchain (first run)
-kcode test                # PHPUnit (--coverage, --suite=Unit, any PHPUnit option)
-kcode analyse             # PHPStan, then Psalm
-kcode cs:fix              # apply the code style (--check reports only)
-kcode quality             # the CI gate: cs-fixer, PHPStan, Psalm, PHPUnit
-kcode quality --docker    # the same gate inside the kcode PHP container
-```
+[CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
+in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 
-Project overrides go in `devkit.php` (`kcode init --config` writes a template); run `kcode init` after editing it. `kcode clean --all` removes `.kcode/`.
+## 12. License
 
----
-
-## Contributing
-
-Contributions are welcome! Please read our [Contributing Guidelines](CONTRIBUTING.md) and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feat/my-rule`
-3. Run the quality pipeline: `kcode quality`
-4. Ensure 100% coverage: `kcode test`
-5. Submit a pull request against `main`
-
----
-
-<div align="center">
-
-**Part of the [KaririCode Framework](https://kariricode.org) ecosystem.**
-
-[![GitHub](https://img.shields.io/badge/GitHub-KaririCode-181717?logo=github)](https://github.com/KaririCode-Framework)
-[![Packagist](https://img.shields.io/badge/Packagist-kariricode%2Fnormalizer-F28D1A?logo=packagist&logoColor=white)](https://packagist.org/packages/kariricode/normalizer)
-
-*Built with ❤️ by [Walmir Silva](https://github.com/walmir-silva) · [kariricode.org](https://kariricode.org)*
-
-</div>
+MIT — see [LICENSE](LICENSE).
