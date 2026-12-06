@@ -20,7 +20,7 @@ attribute support, the errors and every rule's behaviour were rebuilt.
 **Breaking** (against `dev-main`)
 
 - Requires `kariricode/contract` ^2.12 and `kariricode/exception`
-  ^2.0.2; `kariricode/property-inspector` moves from `require` to
+  ^2.0.3; `kariricode/property-inspector` moves from `require` to
   `suggest` and is reached through the kariricode/contract Inspection
   ports (ADR-003).
 - `NormalizationRule` is `normalize()`, `denormalize()` and `name()`;
