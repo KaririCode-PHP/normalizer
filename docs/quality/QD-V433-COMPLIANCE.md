@@ -114,9 +114,9 @@ CONTRIBUTING.md, the ADRs, the SPECs, this record and the sources cite
 Spec V4.3.3.
 
 `CodeBlockRegistryTest` checks that `NormalizerCode` is a valid code
-table, that the installed CODE-BLOCKS.md leaves 3600–3699 and the prefix
-NRM to this package (and, where it lists the block, that the row
-matches), and the documented sub-ranges.
+table, that the installed CODE-BLOCKS.md lists 3600–3699 under NRM for
+this package, as claimed or released, with no other row overlapping it,
+and the documented sub-ranges.
 
 ## 4. Error Model (§8)
 
