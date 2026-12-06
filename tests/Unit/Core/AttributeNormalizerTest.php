@@ -17,6 +17,8 @@ use KaririCode\Normalizer\Exception\PropertyMismatchException;
 use KaririCode\Normalizer\Result\DenormalizedObject;
 use KaririCode\Normalizer\Rule\Type\IntToStringRule;
 use KaririCode\Normalizer\Tests\Support\Customer;
+use KaririCode\Normalizer\Tests\Support\Draft;
+use KaririCode\Normalizer\Tests\Support\FailedInspection;
 use KaririCode\Normalizer\Tests\Support\Guarded;
 use KaririCode\Normalizer\Tests\Support\Plan;
 use KaririCode\Normalizer\Tests\Support\ReflectionApplier;
@@ -26,6 +28,7 @@ use KaririCode\Normalizer\Tests\Support\Undeclared;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use stdClass;
 
 // ── Unit: AttributeNormalizerTest ────────────────────────────────────
@@ -103,6 +106,37 @@ final class AttributeNormalizerTest extends TestCase
         self::assertSame(['', 'Free', 0], [$target->name, $target->plan->name, $target->age]);
         self::assertSame(['id', 'name', 'since', 'plan', 'nickname', 'age'], array_keys($read->result->converted));
         self::assertCount(6, $this->applier->applied);
+    }
+
+    #[Test]
+    public function aTargetWithUninitializedPropertiesIsFilledWhereTheDataHasValues(): void
+    {
+        $read = $this->normalizer->denormalize(data: ['count' => '3', 'title' => 'Draft 1', 'views' => 9], target: new Draft());
+        $draft = $read->object;
+
+        self::assertInstanceOf(Draft::class, $draft);
+        self::assertSame([3, 'Draft 1'], [$draft->count, $draft->title]);
+        self::assertFalse((new ReflectionProperty(Draft::class, 'views'))->isInitialized($draft), 'an undeclared property is never written');
+        self::assertSame([], $this->inspector->inspected, 'the target is read from its class, not inspected');
+    }
+
+    #[Test]
+    public function anObjectToNormalizeHasItsDeclaredPropertiesInitialized(): void
+    {
+        $this->expectException(FailedInspection::class);
+
+        $this->normalizer->normalize(new Draft());
+    }
+
+    #[Test]
+    public function theDeclarationsOfAClassAreReadWithoutValues(): void
+    {
+        $rules = AttributeRules::of(new Draft());
+
+        self::assertTrue($rules->declared());
+        self::assertSame(['count' => ['int_to_string'], 'title' => []], $rules->fieldRules());
+        self::assertSame(['count' => null, 'title' => null], $rules->values());
+        self::assertFalse(AttributeRules::of(new Undeclared())->declared());
     }
 
     #[Test]

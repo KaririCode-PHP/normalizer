@@ -6,29 +6,37 @@ namespace KaririCode\Normalizer\Core;
 
 use KaririCode\Contract\Inspection\PropertyAttributeHandler;
 use KaririCode\Normalizer\Attribute\Normalize;
+use ReflectionAttribute;
+use ReflectionClass;
 
 // ── Core: AttributeRules ─────────────────────────────────────────────
-// Collects #[Normalize] attributes from an inspected object.
+// Collects the #[Normalize] attributes of an object or of its class.
 // ─────────────────────────────────────────────────────────────────────
 
 /**
  * Receives, from a kariricode/contract PropertyInspector, every
  * #[Normalize] attribute of an object with the value of its property, and
  * turns them into the data and rule map the engine converts; a property
- * whose attribute lists no rule is carried as it is.
+ * whose attribute lists no rule is carried as it is. of() reads the
+ * declarations of a target's class without values, the properties a
+ * PropertyInspector would visit: a target is often an empty instance
+ * whose typed properties are not initialized, which the inspector refuses
+ * for annotated properties, and filling it needs the rules only.
  *
  * Preconditions: one instance per normalized object; attributes of other
  * classes are ignored.
  *
- * Thread-safety: mutable while the inspector fills it; not shared.
+ * Thread-safety: mutable while it is filled; not shared.
  *
- * Side effects: handleAttribute() records what it receives.
+ * Side effects: handleAttribute() records what it receives; of() builds
+ * the attributes it finds, so an attribute's constructor may throw.
  *
  * Example:
  *
  *     $rules = new AttributeRules();
  *     $inspector->inspect(object: $dto, attributeClass: Normalize::class, handler: $rules);
  *     $engine->normalize($rules->values(), $rules->fieldRules());
+ *     $engine->denormalize($data, AttributeRules::of(new Report())->fieldRules());
  *
  * References: kariricode/contract ADR-007 (Inspection); ADR-003.
  */
@@ -39,6 +47,28 @@ final class AttributeRules implements PropertyAttributeHandler
 
     /** @var array<string, list<mixed>> */
     private array $rules = [];
+
+    /**
+     * Reads the #[Normalize] declarations of the object's class by
+     * reflection: its non-static properties, whatever their visibility,
+     * and the public and protected ones it inherits; values are not read.
+     */
+    public static function of(object $object): self
+    {
+        $rules = new self();
+
+        foreach ((new ReflectionClass($object))->getProperties() as $property) {
+            if ($property->isStatic()) {
+                continue;
+            }
+
+            foreach ($property->getAttributes(Normalize::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
+                $rules->handleAttribute(propertyName: $property->getName(), attribute: $attribute->newInstance(), value: null);
+            }
+        }
+
+        return $rules;
+    }
 
     #[\Override]
     public function handleAttribute(string $propertyName, object $attribute, mixed $value): void

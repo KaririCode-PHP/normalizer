@@ -1,7 +1,7 @@
 # QD-V433-COMPLIANCE: kariricode/normalizer 3.2.0
 
-- **Status: PASS** (automated gates)
-- **Date:** 2026-12-02
+- **Status: PENDING** (gates measured again locally after the 2026-12-06 correction; CI pending)
+- **Date:** 2026-12-06 (first recorded 2026-12-02)
 - **Component:** kariricode/normalizer 3.2.0; kariricode/contract ^2.12 (2.12.1 locked), kariricode/exception ^2.0.2 (2.0.2 locked); ext-mbstring; kariricode/property-inspector ^3.0 suggested
 - **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1 (Structural); OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
@@ -15,26 +15,32 @@ the automated gates (G1, G4, G5, G6); G3 needs a second reviewer (§8). No score
 record of the package: the `main` branch before it had no lock, no
 Psalm, mutation or security gate, and no tagged release.
 
+Corrected on 2026-12-06, before the first tag: `AttributeNormalizer::denormalize()`
+passed the target through the inspector, which refuses an annotated
+property that is not initialized, so a target without defaults
+(`#[Normalize] public int $count;`) was refused with PI_2507 by
+kariricode/property-inspector 3.0.0; the suite's inspector read such a
+property as null and did not show it. The target's declarations are now
+read from its class (ADR-003, SPEC-001 §7), the suite's inspector
+refuses as the real one does, and the gates below were measured again.
+
 ## 1. Gates (Spec V4.3.3 §29.1)
 
-Measured locally on 2026-12-02 (§2). CI reported the same tests (296,
-3,967 assertions) and the same mutants (659: 656 detected — 652 killed
-and 4 errored here, 651 killed and 5 errored there — and the same 3
-escaped).
+Measured locally on 2026-12-06 (§2), after the correction.
 
 | Gate | Command | Budget | Measured | Result |
 |---|---|---|---|---|
-| Tests | `composer test` | all pass, no warning, notice, deprecation or risky test | 296 tests: unit 264, integration 2 (a readonly DTO through JSON and back, a record turned into text only and back through the processors), conformance 30 | pass |
+| Tests | `composer test` | all pass, no warning, notice, deprecation or risky test | 299 tests: unit 267, integration 2 (a readonly DTO through JSON and back, a record turned into text only and back through the processors), conformance 30 | pass |
 | Conformance | `composer test-conformance` | all pass | 30 tests: `ArfaConformanceTest` 27 (25 rules and 2 documentation checks, §3), `CodeBlockRegistryTest` 3 | pass |
 | PHPStan | `composer phpstan` | level max on `src` and `tests`, strict and PHPUnit rules, cognitive complexity ≤ 15 | 0 errors | pass |
 | Psalm | `composer psalm` | level 1 on `src`, no baseline | 0 errors; `#[\Override]` required; `NoInterfaceProperties` suppressed in `psalm.xml` (tool limitation, ADR-007); one `@psalm-suppress MixedMethodCall` on the `new` that builds `object_to_array`'s `class` in strict mode (§6) | pass |
-| Coding standard | `composer cs-check` | PER-CS (E-045, E-046) | 0 of 79 files to fix | pass |
-| Complexity | `composer complexity`, `composer phpstan` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 per method of `src`; cognitive ≤ 15 (§13) | 170 methods; no accepted breach (empty baseline) | pass |
-| Mutation | `composer mutation` | MSI ≥ 80 and covered-code MSI ≥ 80 (§19.4) | 659 mutants: 652 killed, 4 errored, 3 escaped; MSI 99.54 %, covered-code MSI 99.54 %; mutation code coverage 100 % (§7) | pass |
+| Coding standard | `composer cs-check` | PER-CS (E-045, E-046) | 0 of 81 files to fix | pass |
+| Complexity | `composer complexity`, `composer phpstan` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 per method of `src`; cognitive ≤ 15 (§13) | 172 methods; no accepted breach (empty baseline) | pass |
+| Mutation | `composer mutation` | MSI ≥ 80 and covered-code MSI ≥ 80 (§19.4) | 665 mutants: 657 killed, 5 errored, 3 escaped; MSI 99.55 %, covered-code MSI 99.55 %; mutation code coverage 100 % (§7) | pass |
 | Security | `composer security` | valid manifest and lock, no advisory, no secret | manifest and lock valid; no advisories in the runtime lock or in `.kcode/composer.lock`; `kcode secret:scan` 0 findings (self-test ok) | pass |
 
-Line coverage of `src` by the unit and integration suites is 100 % (470
-of 470 statements; PCOV, `phpunit --coverage-clover`); §29.1 sets no
+Line coverage of `src` by the unit and integration suites is 100 % (478
+of 478 statements; PCOV, `phpunit --coverage-clover`); §29.1 sets no
 coverage budget, mutation testing is the gate (§7).
 
 `composer sbom` (`kcode sbom`) writes a CycloneDX 1.5 document with 2
@@ -49,6 +55,11 @@ and an int); the processors inside a kariricode/processor-pipeline 2.0.0
 `Pipeline`. The behaviour the CHANGELOG lists as fixed was reproduced on
 `main` (`99b13a7`), the attribute case with kariricode/property-inspector
 2.1.0, before it was written down.
+
+On 2026-12-06 the attribute example ran again against
+kariricode/property-inspector 3.0.0, with a target whose declared
+properties are not initialized: it is filled where the data has values
+and its undeclared property stays uninitialized.
 
 ## 2. Environment and Metadata
 
@@ -160,8 +171,9 @@ detected.
 | 2 | tests: three-level renaming and sorting, a missing field before a present one, parameters as a list of words and int parameters through the engine, two parameters of one definition, a field changed by two rules, changes of a later field, a capitalized multibyte tail, configured words in capitals, nested keys left alone by default, prefixes on nested arrays, a lone brace beside another character, arrays and plain objects as UUIDs; the cycle path of `object_to_array` a list | 665 | 8 | 98.80 % | 98.80 % |
 | 3 | `unique_values` identities through `var_export()`, arrays and objects compared only among themselves | 659 | 3 | 99.54 % | 99.54 % |
 | 4 | named arguments for `is_a()`; documentation | 659 | 3 | 99.54 % | 99.54 % |
+| 5 | the target's declarations read from its class (`AttributeRules::of()`); tests of a target with uninitialized properties, of the inspector's refusal on an object to normalize, of declarations read without values | 665 | 3 | 99.55 % | 99.55 % |
 
-Run 4 is this record's. The escaped mutants are equivalent:
+Run 5 is this record's. The escaped mutants are equivalent:
 
 | File | Escaped | Why equivalent |
 |---|---|---|

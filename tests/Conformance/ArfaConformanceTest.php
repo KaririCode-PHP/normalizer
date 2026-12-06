@@ -52,6 +52,7 @@ final class ArfaConformanceTest extends TestCase
      */
     private const array OBJECT_PARAMETERS = [
         'KaririCode\Normalizer\Core\AttributeRules::handleAttribute',
+        'KaririCode\Normalizer\Core\AttributeRules::of',
         'KaririCode\Normalizer\Core\AttributeNormalizer::normalize',
         'KaririCode\Normalizer\Core\AttributeNormalizer::denormalize',
         'KaririCode\Normalizer\Core\AttributeNormalizer::inspect',

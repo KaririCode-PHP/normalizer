@@ -21,16 +21,19 @@ use ReflectionProperty;
 /**
  * Reads an object's #[Normalize] properties through a kariricode/contract
  * PropertyInspector and normalizes their values with the engine into an
- * array keyed by property name; denormalize() runs the target's rules
- * backwards over an array and writes the values into a copy of the
- * target through a PropertyChangeApplier, so readonly DTOs work
- * (kariricode/property-inspector 3 implements both ports). Only declared
- * properties are read or written: other keys of the data are ignored, so
- * data cannot set a property nobody declared.
+ * array keyed by property name; denormalize() reads the target's
+ * declarations from its class (AttributeRules::of(), so its typed
+ * properties may be uninitialized), runs their rules backwards over an
+ * array and writes the values into a copy of the target through a
+ * PropertyChangeApplier, so readonly DTOs work (kariricode/property-
+ * inspector 3 implements both ports). Only declared properties are read
+ * or written: other keys of the data are ignored, so data cannot set a
+ * property nobody declared.
  *
  * Preconditions: the object's class declares at least one #[Normalize]
  * property (a property without rules is carried as it is), or
- * InvalidAttributeException is thrown. A denormalized value must fit its
+ * InvalidAttributeException is thrown; an object to normalize has its
+ * declared properties initialized (the inspector refuses others). A denormalized value must fit its
  * property without coercion (PropertyType), or PropertyMismatchException
  * names the property and the value's type.
  *
@@ -67,7 +70,7 @@ final readonly class AttributeNormalizer
      */
     public function denormalize(array $data, object $target): DenormalizedObject
     {
-        $fieldRules = $this->inspect($target)->fieldRules();
+        $fieldRules = self::declared(rules: AttributeRules::of($target), class: $target::class)->fieldRules();
         $result = $this->engine->denormalize(array_intersect_key($data, $fieldRules), $fieldRules);
         $copy = $target;
 
@@ -84,7 +87,12 @@ final readonly class AttributeNormalizer
         $rules = new AttributeRules();
         $this->inspector->inspect(object: $object, attributeClass: Normalize::class, handler: $rules);
 
-        return $rules->declared() ? $rules : throw InvalidAttributeException::undeclared($object::class);
+        return self::declared(rules: $rules, class: $object::class);
+    }
+
+    private static function declared(AttributeRules $rules, string $class): AttributeRules
+    {
+        return $rules->declared() ? $rules : throw InvalidAttributeException::undeclared($class);
     }
 
     private function write(object $target, string $property, mixed $value): object

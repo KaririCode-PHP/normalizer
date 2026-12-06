@@ -178,6 +178,11 @@ $copy = $normalizer->denormalize(data: $plain, target: new Customer())->object;
   ignored; properties the data lacks keep the target's values.
 - `denormalize()` returns a `DenormalizedObject` with the copy (the
   target itself when nothing applied) and the `NormalizationResult`.
+- The target's declarations are read from its class, so it may be an
+  empty instance whose typed properties are not initialized
+  (`public int $count;`); the properties the data does not set stay as
+  they were. An object you normalize has its declared properties
+  initialized: the inspector reads their values.
 - A value must fit its property without coercion: `"41"` does not fit
   an `int` — PHP's reflection would cast it — so
   `PropertyMismatchException` is thrown. Converting is the rules' job;

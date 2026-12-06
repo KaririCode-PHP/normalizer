@@ -141,7 +141,7 @@ is.
 | Method | Does |
 |---|---|
 | `normalize(object): NormalizationResult` | inspects the object for `#[Normalize]` and normalizes the declared properties' values, keyed by property name |
-| `denormalize(array data, object target): DenormalizedObject` | keeps the keys of declared properties, denormalizes them and writes each value into a copy of the target through the applier, one property at a time; the target itself when nothing applies |
+| `denormalize(array data, object target): DenormalizedObject` | reads the target's declarations from its class (`AttributeRules::of()`, no values, so its typed properties may be uninitialized), keeps the keys of declared properties, denormalizes them and writes each value into a copy of the target through the applier, one property at a time; the target itself when nothing applies |
 
 | ID | Invariant |
 |---|---|

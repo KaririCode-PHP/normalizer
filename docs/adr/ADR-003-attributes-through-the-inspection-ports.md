@@ -42,6 +42,11 @@ int property) and threw an uncoded `TypeError` where it could not.
   properties only, runs the rules backwards and writes each value into a
   copy of the target through the applier; the target itself comes back
   when nothing applies.
+- The target's declarations are read by reflection on its class,
+  without values (`AttributeRules::of()`): the inspector hands values and
+  refuses an annotated property that is not initialized, and a target is
+  often an empty instance whose typed properties are not (amended
+  2026-12-06; until then a target without defaults was refused).
 - Before a value is written, `PropertyType` checks it against the
   property's settable type as strict_types would (an int fits int and
   float, a string fits string only, a class type takes its instances).
@@ -65,6 +70,8 @@ int property) and threw an uncoded `TypeError` where it could not.
 
 ## Alternatives Considered
 
+- **Read the target through the inspector:** it requires initialized
+  annotated properties, which an empty target does not have.
 - **Write through reflection directly:** coercive, and impossible for
   readonly properties.
 - **Convert while checking (enum values to cases):** a second place

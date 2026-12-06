@@ -37,7 +37,9 @@ attribute support, the errors and every rule's behaviour were rebuilt.
 - `AttributeNormalizer::normalize(object)` returns a
   `NormalizationResult`; `denormalize(array, object)` returns a
   `DenormalizedObject` with a copy of the target, declared properties
-  only, values checked against their types (ADR-003).
+  only, values checked against their types; the target's declarations
+  are read from its class, so its typed properties may be uninitialized
+  (ADR-003).
 - `ProcessorBridge` became `NormalizationProcessor` and
   `DenormalizationProcessor` (contract `Processor`); `FieldNormalization`
   became `FieldChange`; `NormalizationException` became the marker
