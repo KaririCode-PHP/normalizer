@@ -190,5 +190,5 @@ Run 5 is this record's. The escaped mutants are equivalent:
 |---|---|---|
 | 1 | G3: independent review for P0 findings | a second reviewer signs off |
 | 2 | Closed 2026-12-06: kariricode/exception 2.0.3 lists NRM 3600–3699 as claimed, with its codes; `composer.json` requires ^2.0.3, the lock holds 2.0.3, and `CodeBlockRegistryTest` requires the claim (the runs cited above used 2.0.2) | closed |
-| 3 | The repository is private; release v3.2.0 and the Packagist submission | the maintainer makes it public, tags the release and submits it |
+| 3 | Release v3.2.0 and the Packagist submission; the repository is public since 2026-12-06 | the maintainer tags the release and submits it |
 | 4 | Escaped mutants (§7) | each is killed by a test or stays documented as equivalent |

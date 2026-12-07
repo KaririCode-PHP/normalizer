@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.2.0] - 2026-12-02
+## [3.2.0] - 2026-12-06
 
 The first tagged release. It keeps the 3.x numbering of the March 2026
 design, whose engine and attribute specifications were written as 3.2.0
