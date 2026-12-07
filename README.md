@@ -1,21 +1,44 @@
 # KaririCode Normalizer
 
 [![CI](https://github.com/KaririCode-PHP/normalizer/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/normalizer/actions/workflows/ci.yml)
-![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4)
-![ARFA 1.3 level 1](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)
-![License MIT](https://img.shields.io/badge/license-MIT-green)
+[![Packagist](https://img.shields.io/packagist/v/kariricode/normalizer)](https://packagist.org/packages/kariricode/normalizer)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
 
-Bidirectional normalization for PHP 8.4: dates, enum cases, UUIDs,
-objects and scalars written in a plain form and read back into what they
-were. A rule map names the rules of each field; `normalize()` runs them
-in order and `denormalize()` runs their inverses, last rule first, so
-one map serves both directions. A value a rule cannot convert is
-returned unchanged, never cast or cut; key rules refuse a renaming that
-would lose an entry. DTOs normalize through opt-in `#[Normalize]`
-attributes and are filled back as type-checked copies. Part of the
-KaririCode Framework; Spec V4.3.3, ARFA 1.3 level 1.
+Writes dates, enums, UUIDs and objects in plain form and reads them back, through rule maps or attributes.
 
-## 1. Features
+Bidirectional normalization for PHP 8.4: dates, enum cases, UUIDs, objects and
+scalars written in a plain form and read back into what they were. A rule map
+names the rules of each field; `normalize()` runs them in order and
+`denormalize()` runs their inverses, last rule first, so one map serves both
+directions. A value a rule cannot convert is returned unchanged, never cast or
+cut; key rules refuse a renaming that would lose an entry. DTOs normalize
+through opt-in `#[Normalize]` attributes and are filled back as type-checked
+copies.
+
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Rules](#rules)
+- [Rule maps](#rule-maps)
+- [Attributes](#attributes)
+- [Results and events](#results-and-events)
+- [Integrations](#integrations)
+- [Errors](#errors)
+- [Conformance](#conformance)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Features
 
 - **17 rules, both ways** — objects (`datetime`, `enum`,
   `object_to_array`, `uuid`), types (`bool_to_string`, `int_to_string`,
@@ -42,16 +65,18 @@ KaririCode Framework; Spec V4.3.3, ARFA 1.3 level 1.
 - **No dependencies** beyond kariricode/contract and
   kariricode/exception.
 
-## 2. Installation
+## Requirements
+
+PHP 8.4 or later, with the mbstring extension.
+
+## Installation
 
 ```bash
 composer require kariricode/normalizer
 composer require kariricode/property-inspector   # only for #[Normalize] on objects
 ```
 
-PHP 8.4 or later, with the mbstring extension.
-
-## 3. Quick Start
+## Usage
 
 ```php
 <?php
@@ -90,7 +115,7 @@ $typed = $engine->denormalize($plain, $map)->converted;
 // ['campaignName' => 'natal', 'sourceChannel' => 'web']
 ```
 
-## 4. Rules
+## Rules
 
 | Alias | `normalize()` | `denormalize()` | Parameters |
 |---|---|---|---|
@@ -118,7 +143,7 @@ the constructor of `class`), are returned unchanged.
 [SPEC-002](docs/spec/SPEC-002-rule-reference.md) gives each rule's exact
 behaviour.
 
-## 5. Rule Maps
+## Rule maps
 
 A map gives each field a list of rules; fields nest with dots
 (`address.city`). A rule is an alias, a `NormalizationRule` instance, or
@@ -142,7 +167,7 @@ $map = [
   `$registry = InMemoryRuleRegistry::withDefaults(); $registry->register('money', new MoneyRule());`
   and pass it to the engine.
 
-## 6. Attributes
+## Attributes
 
 ```php
 use KaririCode\Normalizer\Attribute\Normalize;
@@ -190,7 +215,7 @@ $copy = $normalizer->denormalize(data: $plain, target: new Customer())->object;
 - Rules go positionally: `#[Normalize('compact', ['sort_keys', ['recursive' => true]])]`;
   named arguments throw `InvalidRuleException`.
 
-## 7. Results and Events
+## Results and events
 
 `normalize()` and `denormalize()` return a `NormalizationResult` with
 `original`, `converted` and `changes` (one `FieldChange` per rule that
@@ -208,23 +233,7 @@ $engine = new NormalizerEngine(observer: static fn (object $event) => $dispatche
 Results and the completed event hold the data: log fields and counts,
 not values.
 
-## 8. Exceptions
-
-Every exception implements `NormalizerException` and carries a code from
-NRM 3600–3699:
-
-| Code | Exception | Family | Meaning |
-|---|---|---|---|
-| 3601–3606 | InvalidRuleException | Configuration | an alias registered twice or unknown, a malformed definition, a missing or invalid parameter, named arguments on `#[Normalize]` |
-| 3620 | ConfigurationException | Configuration | a container binding of the wrong type |
-| 3630 | PropertyMismatchException | Validation | a denormalized value that does not fit its property |
-| 3631 | InvalidAttributeException | Configuration | an object whose class declares no `#[Normalize]` property |
-| 3640 | UnsupportedInputException | Validation | a processor received something other than an array |
-
-Messages name fields, aliases, parameters, properties and types — never
-values.
-
-## 9. Integrations
+## Integrations
 
 ```php
 use KaririCode\Normalizer\Integration\DenormalizationProcessor;
@@ -243,15 +252,35 @@ The provider binds the registry, the engine and the
 `AttributeNormalizer` as singletons (bind a `PropertyInspector` and a
 `PropertyChangeApplier` for it).
 
-## 10. Security
+## Errors
 
-The normalizer converts values; it does not validate them. Validate what
-you denormalize, keep `object_to_array`'s `class` and `uuid`'s `class` to
-classes your application chose, and prefer `whitelist_keys` to
-`blacklist_keys` on input. See [SECURITY.md](SECURITY.md) for the threat
-model and the ASVS 5.0 mapping.
+Every exception implements `NormalizerException` and carries a code from
+NRM 3600–3699:
 
-## 11. Development
+| Code | Exception | Family | Meaning |
+|---|---|---|---|
+| 3601–3606 | InvalidRuleException | Configuration | an alias registered twice or unknown, a malformed definition, a missing or invalid parameter, named arguments on `#[Normalize]` |
+| 3620 | ConfigurationException | Configuration | a container binding of the wrong type |
+| 3630 | PropertyMismatchException | Validation | a denormalized value that does not fit its property |
+| 3631 | InvalidAttributeException | Configuration | an object whose class declares no `#[Normalize]` property |
+| 3640 | UnsupportedInputException | Validation | a processor received something other than an array |
+
+Messages name fields, aliases, parameters, properties and types — never
+values.
+
+## Conformance
+
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 2 |
+| Error codes | NRM 3600–3699 |
+
+The quality gates and their latest results:
+[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
+## Development
 
 The quality gates run through KaririCode Devkit (`kcode` 1.3.1), with
 the configs committed at the root; there is no `require-dev`, Docker or
@@ -275,6 +304,36 @@ composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 [CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
 in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 
-## 12. License
+## Documentation
 
-MIT — see [LICENSE](LICENSE).
+- [SPEC-001: KaririCode\Normalizer 3.2 — The Engine](docs/spec/SPEC-001-normalization-engine.md)
+- [SPEC-002: KaririCode\Normalizer 3.2 — Rule Reference](docs/spec/SPEC-002-rule-reference.md)
+- [Architecture decision records](docs/adr) (8)
+- [QD-V433-COMPLIANCE: kariricode/normalizer 3.2.0](docs/quality/QD-V433-COMPLIANCE.md)
+- [KaririCode\Normalizer — Documentation](docs/README.md)
+
+## Security
+
+The normalizer converts values; it does not validate them. Validate what
+you denormalize, keep `object_to_array`'s `class` and `uuid`'s `class` to
+classes your application chose, and prefer `whitelist_keys` to
+`blacklist_keys` on input. See [SECURITY.md](SECURITY.md) for the threat
+model and the ASVS 5.0 mapping.
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/normalizer/issues); pull
+requests must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © KaririCode Framework
