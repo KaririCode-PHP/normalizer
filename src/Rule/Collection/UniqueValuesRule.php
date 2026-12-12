@@ -31,6 +31,8 @@ use KaririCode\Normalizer\Contract\NormalizationRule;
  *     ['tags' => ['unique_values']]
  *
  * References: ADR-002; SPEC-002 §3.
+ *
+ * @internal
  */
 final readonly class UniqueValuesRule implements NormalizationRule
 {

@@ -29,6 +29,8 @@ use KaririCode\Normalizer\Contract\NormalizationRule;
  *     ['phones' => ['compact']]
  *
  * References: ADR-002; SPEC-002 §3.
+ *
+ * @internal
  */
 final readonly class CompactRule implements NormalizationRule
 {

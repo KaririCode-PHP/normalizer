@@ -29,6 +29,8 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *     ['nickname' => [['null_to_default', ['default' => '']]]]
  *
  * References: ADR-002; SPEC-002 §2.
+ *
+ * @internal
  */
 final readonly class NullToDefaultRule implements NormalizationRule
 {

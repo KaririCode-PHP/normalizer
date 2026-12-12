@@ -24,6 +24,8 @@ namespace KaririCode\Normalizer\Configuration;
  *     new NormalizerEngine(configuration: new NormalizerConfiguration(trackChanges: false));
  *
  * References: ADR-002; SPEC-001 §8.
+ *
+ * @api
  */
 final readonly class NormalizerConfiguration
 {

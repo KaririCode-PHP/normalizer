@@ -25,6 +25,8 @@ namespace KaririCode\Normalizer\Contract;
  *     $rule = $registry->resolve('money');
  *
  * References: ADR-001; SPEC-002.
+ *
+ * @api
  */
 interface RuleRegistry
 {

@@ -28,6 +28,8 @@ use KaririCode\Normalizer\Contract\NormalizationRule;
  *     ['quantity' => ['int_to_string']]
  *
  * References: ADR-002; SPEC-002 §2.
+ *
+ * @internal
  */
 final readonly class IntToStringRule implements NormalizationRule
 {

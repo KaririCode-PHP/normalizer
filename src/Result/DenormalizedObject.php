@@ -28,6 +28,8 @@ namespace KaririCode\Normalizer\Result;
  *     $denormalized->result->changedFields();    // ['createdAt', 'status']
  *
  * References: ADR-003.
+ *
+ * @api
  */
 final readonly class DenormalizedObject
 {

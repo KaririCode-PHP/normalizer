@@ -31,6 +31,8 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *     ['price' => [['float_to_string', ['precision' => 2]]]]
  *
  * References: ADR-002; SPEC-002 §2.
+ *
+ * @internal
  */
 final readonly class FloatToStringRule implements NormalizationRule
 {

@@ -29,6 +29,8 @@ use Throwable;
  *     throw PropertyMismatchException::doesNotFit(property: Report::class . '::$createdAt', type: 'string');
  *
  * References: ADR-003; ADR-004.
+ *
+ * @api
  */
 final class PropertyMismatchException extends ValidationBase implements NormalizerException
 {

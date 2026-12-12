@@ -31,6 +31,7 @@ copies.
 - [Integrations](#integrations)
 - [Errors](#errors)
 - [Conformance](#conformance)
+- [Compatibility](#compatibility)
 - [Development](#development)
 - [Documentation](#documentation)
 - [Security](#security)
@@ -284,6 +285,10 @@ values.
 
 The quality gates and their latest results:
 [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
+## Compatibility
+
+The 31 public types tagged `@api` are covered: within 3.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 17 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

@@ -41,6 +41,8 @@ use UnitEnum;
  *     ['address' => [['object_to_array', ['class' => Address::class]]]]
  *
  * References: ADR-002; SPEC-002 §1.
+ *
+ * @internal
  */
 final readonly class ObjectToArrayRule implements NormalizationRule
 {

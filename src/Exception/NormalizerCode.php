@@ -32,6 +32,8 @@ use KaririCode\Exception\ErrorCode;
  *     $error->errorCode === NormalizerCode::UnknownRuleAlias; // [NRM_3602]
  *
  * References: ADR-004; kariricode/exception CODE-BLOCKS.md.
+ *
+ * @api
  */
 enum NormalizerCode: int implements ErrorCode
 {

@@ -40,6 +40,8 @@ use KaririCode\Normalizer\Exception\ConfigurationException;
  *     $engine = $container->get(NormalizerEngine::class);
  *
  * References: kariricode/contract DI\ServiceProvider; ADR-006.
+ *
+ * @api
  */
 final readonly class NormalizerServiceProvider implements ServiceProvider
 {

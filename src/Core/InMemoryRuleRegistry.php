@@ -46,6 +46,8 @@ use KaririCode\Normalizer\Rule\Type\NullToDefaultRule;
  *     $registry->register('money', new MoneyRule());
  *
  * References: ADR-001; SPEC-002.
+ *
+ * @api
  */
 final class InMemoryRuleRegistry implements RuleRegistry
 {

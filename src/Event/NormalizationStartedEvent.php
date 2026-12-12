@@ -24,6 +24,8 @@ namespace KaririCode\Normalizer\Event;
  *     $engine = new NormalizerEngine(observer: static fn (object $event) => $dispatcher->dispatch($event));
  *
  * References: ADR-006; ARFA 1.3 P5.
+ *
+ * @api
  */
 final readonly class NormalizationStartedEvent
 {

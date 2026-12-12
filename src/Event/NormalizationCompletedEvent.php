@@ -32,6 +32,8 @@ use KaririCode\Normalizer\Result\NormalizationResult;
  *     };
  *
  * References: ADR-006; ARFA 1.3 P5.
+ *
+ * @api
  */
 final readonly class NormalizationCompletedEvent
 {

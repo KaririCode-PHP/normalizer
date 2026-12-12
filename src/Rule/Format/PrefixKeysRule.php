@@ -32,6 +32,8 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *     ['billing' => [['prefix_keys', ['prefix' => 'billing_']]]]
  *
  * References: ADR-005; SPEC-002 §4.
+ *
+ * @internal
  */
 final readonly class PrefixKeysRule implements NormalizationRule
 {

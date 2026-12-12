@@ -40,6 +40,8 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *     ['createdAt' => [['datetime', ['timezone' => 'UTC']]]]
  *
  * References: ADR-002; ADR-008; SPEC-002 §1.
+ *
+ * @internal
  */
 final readonly class DateTimeRule implements NormalizationRule
 {

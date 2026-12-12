@@ -35,6 +35,8 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *     public string $card;
  *
  * References: ADR-003; SPEC-001 §7.
+ *
+ * @api
  */
 #[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
 final readonly class Normalize

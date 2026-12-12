@@ -30,6 +30,8 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *     $context->stringParameter('true_value'); // 'yes'
  *
  * References: ADR-001; SPEC-001 §4.
+ *
+ * @api
  */
 final readonly class RuleContext implements NormalizationContext
 {
