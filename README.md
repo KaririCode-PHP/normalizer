@@ -85,7 +85,7 @@ declare(strict_types=1);
 
 use KaririCode\Normalizer\Core\NormalizerEngine;
 
-require __DIR__ . '/vendor/autoload.php';
+require 'vendor/autoload.php';
 
 enum Status: string { case Active = 'active'; case Blocked = 'blocked'; }
 
@@ -150,6 +150,7 @@ A map gives each field a list of rules; fields nest with dots
 `[alias or rule, parameters]`:
 
 ```php
+// illustrative — ZipRule is a rule of your own
 $map = [
     'price' => [['float_to_string', ['precision' => 2]]],
     'address.zip' => ['compact', new ZipRule()],
@@ -170,6 +171,7 @@ $map = [
 ## Attributes
 
 ```php
+// illustrative — needs kariricode/property-inspector, the suggested implementation of the Inspection ports
 use KaririCode\Normalizer\Attribute\Normalize;
 use KaririCode\Normalizer\Core\AttributeNormalizer;
 use KaririCode\PropertyInspector\Core\ReflectionChangeApplier;
@@ -227,6 +229,8 @@ a `NormalizationCompletedEvent` (result, operation, duration in ms) per
 call:
 
 ```php
+use KaririCode\Normalizer\Core\NormalizerEngine;
+
 $engine = new NormalizerEngine(observer: static fn (object $event) => $dispatcher->dispatch($event));
 ```
 
@@ -236,6 +240,7 @@ not values.
 ## Integrations
 
 ```php
+// illustrative — needs kariricode/processor-pipeline, a serializer and your field map
 use KaririCode\Normalizer\Integration\DenormalizationProcessor;
 use KaririCode\Normalizer\Integration\NormalizationProcessor;
 use KaririCode\ProcessorPipeline\Pipeline\Pipeline;
