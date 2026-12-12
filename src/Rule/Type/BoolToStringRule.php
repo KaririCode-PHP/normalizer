@@ -30,6 +30,8 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *     ['active' => [['bool_to_string', ['true_value' => 'sim', 'false_value' => 'não']]]]
  *
  * References: ADR-002; SPEC-002 §2.
+ *
+ * @internal
  */
 final readonly class BoolToStringRule implements NormalizationRule
 {

@@ -27,6 +27,8 @@ use KaririCode\Normalizer\Contract\NormalizationRule;
  *     ['options' => [['default_values', ['defaults' => ['locale' => 'pt_BR', 'page_size' => 20]]]]]
  *
  * References: ADR-002; SPEC-002 §5.
+ *
+ * @internal
  */
 final readonly class DefaultValuesRule implements NormalizationRule
 {

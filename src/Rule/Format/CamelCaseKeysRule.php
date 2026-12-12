@@ -33,6 +33,8 @@ use KaririCode\Normalizer\Core\Keys;
  *     ['settings' => ['camel_case_keys']]
  *
  * References: ADR-005; SPEC-002 §4.
+ *
+ * @internal
  */
 final readonly class CamelCaseKeysRule implements NormalizationRule
 {

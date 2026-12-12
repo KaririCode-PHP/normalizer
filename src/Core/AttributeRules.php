@@ -39,6 +39,8 @@ use ReflectionClass;
  *     $engine->denormalize($data, AttributeRules::of(new Report())->fieldRules());
  *
  * References: kariricode/contract ADR-007 (Inspection); ADR-003.
+ *
+ * @api
  */
 final class AttributeRules implements PropertyAttributeHandler
 {

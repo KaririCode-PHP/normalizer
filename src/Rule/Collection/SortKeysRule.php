@@ -30,6 +30,8 @@ use KaririCode\Normalizer\Contract\NormalizationRule;
  *     ['payload' => [['sort_keys', ['recursive' => true]]]]
  *
  * References: ADR-002; SPEC-002 §3.
+ *
+ * @internal
  */
 final readonly class SortKeysRule implements NormalizationRule
 {

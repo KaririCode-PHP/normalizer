@@ -36,6 +36,8 @@ use Stringable;
  *     ['id' => [['uuid', ['class' => Uuid::class]]]]
  *
  * References: ADR-002; SPEC-002 §1.
+ *
+ * @internal
  */
 final readonly class UuidRule implements NormalizationRule
 {

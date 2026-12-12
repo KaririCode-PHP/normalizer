@@ -27,6 +27,8 @@ namespace KaririCode\Normalizer\Contract;
  *     $deep = $context->boolParameter('deep', true);
  *
  * References: ADR-001; SPEC-001 §4.
+ *
+ * @api
  */
 interface NormalizationContext
 {

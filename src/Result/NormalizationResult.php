@@ -30,6 +30,8 @@ use KaririCode\Normalizer\Core\DataPath;
  *     $result->changesFor('meta'); // compact, then sort_keys
  *
  * References: ADR-002; SPEC-001 §6.
+ *
+ * @api
  */
 final readonly class NormalizationResult
 {

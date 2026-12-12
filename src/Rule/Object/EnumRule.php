@@ -32,6 +32,8 @@ use UnitEnum;
  *     ['plan' => [['enum', ['enum_class' => Plan::class]]]]
  *
  * References: ADR-002; SPEC-002 §1.
+ *
+ * @internal
  */
 final readonly class EnumRule implements NormalizationRule
 {

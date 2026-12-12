@@ -31,6 +31,8 @@ use KaririCode\Normalizer\Exception\UnsupportedInputException;
  *     new Pipeline([new DeserializationProcessor($serializer, 'json'), new DenormalizationProcessor($engine, ['createdAt' => ['datetime']])]);
  *
  * References: kariricode/contract Processor; ADR-006.
+ *
+ * @api
  */
 final readonly class DenormalizationProcessor implements Processor
 {

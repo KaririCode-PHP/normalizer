@@ -29,6 +29,8 @@ use KaririCode\Normalizer\Core\Keys;
  *     ['user' => [['blacklist_keys', ['keys' => ['password_hash']]]]]
  *
  * References: ADR-002; SPEC-002 §5.
+ *
+ * @internal
  */
 final readonly class BlacklistKeysRule implements NormalizationRule
 {

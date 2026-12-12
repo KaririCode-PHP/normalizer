@@ -29,6 +29,8 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *     Keys::renamed(array: ['userName' => 'ana'], rename: Keys::snake(...), recursive: false); // ['user_name' => 'ana']
  *
  * References: ADR-005; SPEC-002 §4, §5.
+ *
+ * @api
  */
 final class Keys
 {

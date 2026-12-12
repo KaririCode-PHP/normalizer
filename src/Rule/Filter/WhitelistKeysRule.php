@@ -29,6 +29,8 @@ use KaririCode\Normalizer\Core\Keys;
  *     ['address' => [['whitelist_keys', ['keys' => ['street', 'city', 'zip']]]]]
  *
  * References: ADR-002; SPEC-002 §5.
+ *
+ * @internal
  */
 final readonly class WhitelistKeysRule implements NormalizationRule
 {

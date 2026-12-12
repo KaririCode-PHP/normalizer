@@ -48,6 +48,8 @@ use KaririCode\Normalizer\Result\NormalizationResult;
  *     $typed = $engine->denormalize($plain, $map)->converted; // the date and the case again
  *
  * References: ADR-001; ADR-002; ADR-006; SPEC-001.
+ *
+ * @api
  */
 final readonly class NormalizerEngine
 {

@@ -28,6 +28,8 @@ namespace KaririCode\Normalizer\Result;
  *     $change->after;    // '2026-11-28T10:30:00.000000+00:00'
  *
  * References: ADR-002; SPEC-001 §6.
+ *
+ * @api
  */
 final readonly class FieldChange
 {

@@ -49,6 +49,8 @@ use ReflectionProperty;
  *     $report = $normalizer->denormalize(data: $plain, target: new Report())->object;
  *
  * References: kariricode/property-inspector ADR-006 and ADR-008; ADR-003.
+ *
+ * @api
  */
 final readonly class AttributeNormalizer
 {

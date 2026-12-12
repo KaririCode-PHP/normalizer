@@ -33,6 +33,8 @@ use KaririCode\Normalizer\Core\Keys;
  *     ['profile' => [['snake_case_keys', ['recursive' => true]]]]
  *
  * References: ADR-005; SPEC-002 §4.
+ *
+ * @internal
  */
 final readonly class SnakeCaseKeysRule implements NormalizationRule
 {

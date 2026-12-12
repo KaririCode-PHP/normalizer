@@ -24,6 +24,8 @@ namespace KaririCode\Normalizer\Event;
  *     if ($event->operation === Operation::Denormalize) { $metrics->increment('denormalizations'); }
  *
  * References: ADR-006; ARFA 1.3 P5 and E-003 (pure: nothing reads a backing value).
+ *
+ * @api
  */
 enum Operation
 {
