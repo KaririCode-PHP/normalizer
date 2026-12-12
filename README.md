@@ -29,6 +29,7 @@ copies.
 - [Attributes](#attributes)
 - [Results and events](#results-and-events)
 - [Integrations](#integrations)
+- [Limits](#limits)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -257,6 +258,12 @@ $import = new Pipeline([new DeserializationProcessor($serializer, 'json'), $sani
 The provider binds the registry, the engine and the
 `AttributeNormalizer` as singletons (bind a `PropertyInspector` and a
 `PropertyChangeApplier` for it).
+
+## Limits
+
+- A value a rule leaves unchanged can reach code that expected the converted type: validate after denormalizing ([ADR-002](docs/adr/ADR-002-plain-forms-both-ways.md)).
+- A key map with a collision is not renamed at all ([ADR-005](docs/adr/ADR-005-keys-without-lost-entries.md)).
+- Attributes need an implementation of the Inspection ports, such as kariricode/property-inspector, and an enum property takes only a case ([ADR-003](docs/adr/ADR-003-attributes-through-the-inspection-ports.md)).
 
 ## Errors
 
