@@ -287,13 +287,10 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | V4.3.3 |
+| KaririCode Specification | 4.6.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | NRM 3600–3699 |
-
-The quality gates and their latest results:
-[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
 
 ## Compatibility
 
@@ -301,7 +298,7 @@ The 31 public types tagged `@api` are covered: within 3.x, a release does not re
 
 ## Development
 
-The quality gates run through KaririCode Devkit (`kcode` 1.3.1), with
+The quality gates run through KaririCode Devkit (`kcode` 1.8.0), with
 the configs committed at the root; there is no `require-dev`, Docker or
 Makefile.
 
@@ -317,7 +314,7 @@ composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 |---|---|
 | Tests | unit, integration and conformance suites; 100 % of lines covered |
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
-| Mutation testing | MSI recorded in [QD-V433](docs/quality/QD-V433-COMPLIANCE.md) |
+| Mutation testing | MSI recorded in [QD-V460](docs/quality/QD-V460-COMPLIANCE.md) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
@@ -328,6 +325,7 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 - [SPEC-001: KaririCode\Normalizer 3.2 — The Engine](docs/spec/SPEC-001-normalization-engine.md)
 - [SPEC-002: KaririCode\Normalizer 3.2 — Rule Reference](docs/spec/SPEC-002-rule-reference.md)
 - [Architecture decision records](docs/adr) (8)
+- [QD-V460-COMPLIANCE: kariricode/normalizer](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/normalizer 3.2.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [KaririCode\Normalizer — Documentation](docs/README.md)
 
