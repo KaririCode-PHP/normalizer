@@ -245,7 +245,7 @@ not values.
 // illustrative — needs kariricode/processor-pipeline, a serializer and your field map
 use KaririCode\Normalizer\Integration\DenormalizationProcessor;
 use KaririCode\Normalizer\Integration\NormalizationProcessor;
-use KaririCode\ProcessorPipeline\Pipeline\Pipeline;
+use KaririCode\ProcessorPipeline\Core\Pipeline\Pipeline;
 
 // kariricode/processor-pipeline 2, or anything that takes a contract Processor
 $export = new Pipeline([new NormalizationProcessor($engine, $map), new SerializationProcessor($serializer, 'csv')]);
