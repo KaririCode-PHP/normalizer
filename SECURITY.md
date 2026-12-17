@@ -14,7 +14,8 @@ vulnerabilities. The fix timeline is agreed per report.
 
 | Version | Status |
 |---|---|
-| 3.2.0 | Supported once tagged; QD-V433 PASS (`docs/quality/QD-V433-COMPLIANCE.md`) |
+| 4.x | Supported |
+| < 4.0 | Not supported |
 | `dev-main` before 3.2.0 | Not supported; denormalization set any property the data named, private ones included, object conversion leaked private properties and key rules dropped entries (see CHANGELOG, Fixed) |
 
 ## Threat Model
