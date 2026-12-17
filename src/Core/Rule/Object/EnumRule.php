@@ -72,6 +72,6 @@ final readonly class EnumRule implements NormalizationRule
     {
         $class = $context->stringParameter('enum_class');
 
-        return is_a(object_or_class: $class, class: UnitEnum::class, allow_string: true) ? $class : throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'enum_class', expected: 'the name of an enum');
+        return is_a(object_or_class: $class, class: UnitEnum::class, allow_string: true) ? $class : throw InvalidRuleException::enumClassInvalid($context->field);
     }
 }

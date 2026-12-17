@@ -101,7 +101,7 @@ final readonly class NormalizerEngine
     {
         $plan = [];
 
-        /** @var mixed $rules */
+        /** @var mixed $rules Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         foreach ($fieldRules as $field => $rules) {
             $definitions = $this->definitions((string) $field, $rules);
             $plan[] = [(string) $field, $operation === Operation::Denormalize ? array_reverse($definitions) : $definitions];
@@ -136,15 +136,15 @@ final readonly class NormalizerEngine
      */
     private function convertField(RuleContext $context, array $definitions, Operation $operation): array
     {
-        /** @var mixed $value */
+        /** @var mixed $value Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         $value = DataPath::value($context->data, $context->field);
         $changes = [];
 
         foreach ($definitions as [$rule, $parameters]) {
-            /** @var mixed $before */
+            /** @var mixed $before Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
             $before = $value;
             $ruleContext = $context->withParameters($parameters);
-            /** @var mixed $value */
+            /** @var mixed $value Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
             $value = $operation === Operation::Normalize ? $rule->normalize($value, $ruleContext) : $rule->denormalize($value, $ruleContext);
 
             if ($this->configuration->trackChanges && $before !== $value) {
@@ -161,7 +161,7 @@ final readonly class NormalizerEngine
     private function definitions(string $field, mixed $rules): array
     {
         if (!is_array($rules) || !array_is_list($rules)) {
-            throw InvalidRuleException::invalidDefinition(field: $field, reason: 'the rules of a field are a list');
+            throw InvalidRuleException::rulesNotAList($field);
         }
 
         return array_map(fn(mixed $definition): array => $this->definition($field, $definition), $rules);
@@ -181,7 +181,7 @@ final readonly class NormalizerEngine
         }
 
         if (!is_array($definition) || !array_is_list($definition) || count($definition) > 2) {
-            throw InvalidRuleException::invalidDefinition(field: $field, reason: 'a rule is an alias, a NormalizationRule, or [alias or rule, parameters]');
+            throw InvalidRuleException::ruleMalformed($field);
         }
 
         return [$this->rule($field, $definition[0] ?? null), $this->parameters($field, $definition[1] ?? [])];
@@ -193,7 +193,7 @@ final readonly class NormalizerEngine
             return $this->registry->resolve($rule);
         }
 
-        return $rule instanceof NormalizationRule ? $rule : throw InvalidRuleException::invalidDefinition(field: $field, reason: 'the first item names the rule, by alias or as a NormalizationRule');
+        return $rule instanceof NormalizationRule ? $rule : throw InvalidRuleException::ruleNameMissing($field);
     }
 
     /**
@@ -202,10 +202,10 @@ final readonly class NormalizerEngine
     private function parameters(string $field, mixed $parameters): array
     {
         if (!is_array($parameters) || array_filter(array_keys($parameters), is_int(...)) !== []) {
-            throw InvalidRuleException::invalidDefinition(field: $field, reason: 'the parameters of a rule are a map of names to values');
+            throw InvalidRuleException::ruleParametersNotAMap($field);
         }
 
-        /** @var array<string, mixed> $parameters */
+        /** @var array<string, mixed> $parameters the analysers do not narrow the keys of an array from a filter of its keys (E-077) */
         return $parameters;
     }
 

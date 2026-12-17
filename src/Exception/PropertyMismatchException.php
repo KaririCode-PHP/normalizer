@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Normalizer\Exception;
 
+use KaririCode\Exception\ErrorCode;
 use KaririCode\Exception\ValidationException as ValidationBase;
 use Throwable;
 
@@ -34,11 +35,29 @@ use Throwable;
  */
 final class PropertyMismatchException extends ValidationBase implements NormalizerException
 {
+    /** The property, as Class::$name, the value does not fit. */
+    public private(set) string $property = '';
+
+    /** The debug type of the value. */
+    public private(set) string $givenType = '';
+
+    /**
+     * @deprecated 4.1.0 Private in 5.0.0: build it through its named constructors (Specification 4.8.1 §8.4; ADR-009).
+     */
+    public function __construct(ErrorCode $errorCode, string $message, ?Throwable $previous = null)
+    {
+        parent::__construct(errorCode: $errorCode, message: $message, previous: $previous);
+    }
+
     /**
      * @param string $property the property as Class::$name
      */
     public static function doesNotFit(string $property, string $type, ?Throwable $previous = null): self
     {
-        return new self(errorCode: NormalizerCode::PropertyMismatch, message: 'The denormalized value of ' . self::quote($property) . " does not fit it ({$type} given).", previous: $previous);
+        $mismatch = new self(errorCode: NormalizerCode::PropertyMismatch, message: 'The denormalized value of ' . self::quote($property) . " does not fit it ({$type} given).", previous: $previous);
+        $mismatch->property = $property;
+        $mismatch->givenType = $type;
+
+        return $mismatch;
     }
 }

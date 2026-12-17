@@ -33,6 +33,8 @@ kariricode/contract container ─► NormalizerServiceProvider: registry, engine
 | [ADR-006](adr/ADR-006-observer-and-contract-integrations.md) | The observer, the contract Processor and ServiceProvider |
 | [ADR-007](adr/ADR-007-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit 1.3.1 |
 | [ADR-008](adr/ADR-008-dates-read-strictly.md) | Dates with microseconds, read strictly in a known zone |
+| [ADR-009](adr/ADR-009-specification-4.8.1-failures-and-a-normalize-lane.md) | Specification 4.8.1: one rule per named constructor, typed failure data, a normalize lane |
 | [SPEC-001](spec/SPEC-001-normalization-engine.md) | The engine: rules, context, registry, results, attributes, events, integrations |
 | [SPEC-002](spec/SPEC-002-rule-reference.md) | The 17 rules |
+| [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | Measured gate results of 4.1.0 against Specification 4.8.1 |
 | [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | Quality record against Spec V4.3.3 |

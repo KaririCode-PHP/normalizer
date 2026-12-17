@@ -154,7 +154,7 @@ final class RuleContextTest extends TestCase
 
         foreach ([
             [['timezone' => ''], 'must be a time zone identifier.'],
-            [['timezone' => 'Mars/Olympus'], "must be a time zone identifier, 'Mars/Olympus' given."],
+            [['timezone' => 'Mars/Olympus'], 'must be a time zone identifier.'],
         ] as [$parameters, $ending]) {
             try {
                 DateValue::zone(new RuleContext(field: 'd', parameters: $parameters));

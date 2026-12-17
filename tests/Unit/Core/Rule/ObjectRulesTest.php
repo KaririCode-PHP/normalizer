@@ -135,8 +135,9 @@ final class ObjectRulesTest extends RuleTestCase
 
         self::assertRefused($rule, ['format' => ''], NormalizerCode::InvalidRuleParameter, 'must be a non-empty date format.');
         self::assertRefused($rule, ['format' => ''], NormalizerCode::InvalidRuleParameter, 'must be a non-empty date format.', denormalize: true);
-        self::assertRefused($rule, ['timezone' => 'Mars/Olympus'], NormalizerCode::InvalidRuleParameter, "must be a time zone identifier, 'Mars/Olympus' given.");
-        self::assertRefused($rule, ['timezone' => 'Mars/Olympus'], NormalizerCode::InvalidRuleParameter, "must be a time zone identifier, 'Mars/Olympus' given.", denormalize: true);
+        // The rejected value stays out of the message (E-047; ADR-009).
+        self::assertRefused($rule, ['timezone' => 'Mars/Olympus'], NormalizerCode::InvalidRuleParameter, 'must be a time zone identifier.');
+        self::assertRefused($rule, ['timezone' => 'Mars/Olympus'], NormalizerCode::InvalidRuleParameter, 'must be a time zone identifier.', denormalize: true);
         self::assertRefused($rule, ['class' => stdClass::class], NormalizerCode::InvalidRuleParameter, 'must be DateTimeImmutable, DateTime or a subclass of either.', denormalize: true);
         self::assertRefused($rule, ['class' => 'Missing\\Clock'], NormalizerCode::InvalidRuleParameter, 'must be DateTimeImmutable, DateTime or a subclass of either.', denormalize: true, value: 'x');
         self::assertNormalizes('x', $rule, 'x', ['class' => stdClass::class]);

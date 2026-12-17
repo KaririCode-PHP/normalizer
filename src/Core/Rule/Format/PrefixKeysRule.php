@@ -66,6 +66,6 @@ final readonly class PrefixKeysRule implements NormalizationRule
     {
         $prefix = $context->stringParameter('prefix');
 
-        return $prefix !== '' ? $prefix : throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'prefix', expected: 'a non-empty string');
+        return $prefix !== '' ? $prefix : throw InvalidRuleException::prefixEmpty($context->field);
     }
 }
