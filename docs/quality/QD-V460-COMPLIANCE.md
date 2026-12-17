@@ -1,8 +1,8 @@
 # QD-V460-COMPLIANCE: kariricode/normalizer
 
 Quality record against KaririCode Specification 4.6.0 (§29.4), written from
-measured runs: the CI run of `main` at `b032352e3a90a8ca7be738a9e1c03abd5800372c`
-(2026-12-17), [run 49969128214](https://github.com/KaririCode-PHP/normalizer/actions/runs/49969128214), on PHP 8.4.28 with KaririCode Devkit
+measured runs: the CI run of `main` at `2648a08f94ee629512b6dee75d9a984e83dc160d`
+(2026-12-17), [run 49972941117](https://github.com/KaririCode-PHP/normalizer/actions/runs/49972941117), on PHP 8.4.28 with KaririCode Devkit
 1.8.0 (`kcode.phar`, SHA-256
 `ceb1ad0875cf3ddeea85d073d5339d8b768903a0b3b40a8b9b3ce059338d025d`) and the
 tools locked in `devkit.lock`. The component version is 4.0.0, released
@@ -31,7 +31,7 @@ PHPStan and Psalm run without a baseline, and the `perf:audit` baseline is empty
 
 ## Reproduction
 
-CI repeats every row above on each push to `main` ([run 49969128214](https://github.com/KaririCode-PHP/normalizer/actions/runs/49969128214)).
+CI repeats every row above on each push to `main` ([run 49972941117](https://github.com/KaririCode-PHP/normalizer/actions/runs/49972941117)).
 
 ## Not automated
 
