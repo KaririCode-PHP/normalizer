@@ -10,8 +10,8 @@ use KaririCode\Contract\Inspection\PropertyInspector;
 use KaririCode\Normalizer\Attribute\Normalize;
 use KaririCode\Normalizer\Exception\InvalidAttributeException;
 use KaririCode\Normalizer\Exception\PropertyMismatchException;
-use KaririCode\Normalizer\Result\DenormalizedObject;
-use KaririCode\Normalizer\Result\NormalizationResult;
+use KaririCode\Normalizer\Core\Result\DenormalizedObject;
+use KaririCode\Normalizer\Core\Result\NormalizationResult;
 use ReflectionProperty;
 
 // ── Core: AttributeNormalizer ────────────────────────────────────────

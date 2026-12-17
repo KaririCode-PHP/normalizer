@@ -20,14 +20,14 @@ src/
 ├── Configuration/  NormalizerConfiguration
 ├── Contract/       NormalizationRule, NormalizationContext, RuleRegistry
 ├── Core/           NormalizerEngine, RuleContext, InMemoryRuleRegistry, DataPath;
-│                   AttributeNormalizer, AttributeRules, PropertyType;
-│                   DateValue, Keys, Words (used by the rules)
+│   │               AttributeNormalizer, AttributeRules, PropertyType;
+│   │               DateValue, Keys, Words (used by the rules)
+│   ├── Result/     NormalizationResult, FieldChange, DenormalizedObject
+│   └── Rule/       Object/, Type/, Collection/, Format/, Filter/ — the 17 rules
 ├── Event/          NormalizationStartedEvent, NormalizationCompletedEvent, Operation
 ├── Exception/      NormalizerCode, the marker NormalizerException and five final exceptions
 ├── Integration/    NormalizationProcessor, DenormalizationProcessor (contract Processor)
-├── Provider/       NormalizerServiceProvider (kariricode/contract ServiceProvider)
-├── Result/         NormalizationResult, FieldChange, DenormalizedObject
-└── Rule/           Object/, Type/, Collection/, Format/, Filter/ — the 17 rules
+└── Provider/       NormalizerServiceProvider (kariricode/contract ServiceProvider)
 ```
 
 ```

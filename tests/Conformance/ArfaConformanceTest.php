@@ -57,9 +57,9 @@ final class ArfaConformanceTest extends TestCase
         'KaririCode\Normalizer\Core\AttributeNormalizer::denormalize',
         'KaririCode\Normalizer\Core\AttributeNormalizer::inspect',
         'KaririCode\Normalizer\Core\AttributeNormalizer::write',
-        'KaririCode\Normalizer\Result\DenormalizedObject::__construct',
-        'KaririCode\Normalizer\Rule\Object\ObjectToArrayRule::kept',
-        'KaririCode\Normalizer\Rule\Object\ObjectToArrayRule::copy',
+        'KaririCode\Normalizer\Core\Result\DenormalizedObject::__construct',
+        'KaririCode\Normalizer\Core\Rule\Object\ObjectToArrayRule::kept',
+        'KaririCode\Normalizer\Core\Rule\Object\ObjectToArrayRule::copy',
     ];
 
     private const int MARKER_WIDTH = 72;
@@ -89,7 +89,7 @@ final class ArfaConformanceTest extends TestCase
         'Configuration/NormalizerConfiguration.php',
         'Core/RuleContext.php',
         'Event/NormalizationCompletedEvent.php', 'Event/NormalizationStartedEvent.php',
-        'Result/DenormalizedObject.php', 'Result/FieldChange.php', 'Result/NormalizationResult.php',
+        'Core/Result/DenormalizedObject.php', 'Core/Result/FieldChange.php', 'Core/Result/NormalizationResult.php',
     ];
 
     /** Where each kariricode/contract and kariricode/exception namespace may be imported (§31). */
@@ -492,7 +492,7 @@ final class ArfaConformanceTest extends TestCase
         $rules = 0;
 
         foreach (self::sourceFiles() as $relative => $code) {
-            if (str_starts_with($relative, 'Rule/')) {
+            if (str_starts_with($relative, 'Core/Rule/')) {
                 ++$rules;
                 $type = self::reflect($relative);
                 self::assertTrue($type->isFinal() && $type->isReadOnly(), $relative);

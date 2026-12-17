@@ -12,8 +12,8 @@ use KaririCode\Normalizer\Event\NormalizationCompletedEvent;
 use KaririCode\Normalizer\Event\NormalizationStartedEvent;
 use KaririCode\Normalizer\Event\Operation;
 use KaririCode\Normalizer\Exception\InvalidRuleException;
-use KaririCode\Normalizer\Result\FieldChange;
-use KaririCode\Normalizer\Result\NormalizationResult;
+use KaririCode\Normalizer\Core\Result\FieldChange;
+use KaririCode\Normalizer\Core\Result\NormalizationResult;
 
 // ── Core: NormalizerEngine ───────────────────────────────────────────
 // Converts fields into their plain form and back, with a record of changes.
