@@ -14,9 +14,9 @@ use KaririCode\Normalizer\Event\NormalizationStartedEvent;
 use KaririCode\Normalizer\Event\Operation;
 use KaririCode\Normalizer\Exception\InvalidRuleException;
 use KaririCode\Normalizer\Exception\NormalizerCode;
-use KaririCode\Normalizer\Result\FieldChange;
-use KaririCode\Normalizer\Result\NormalizationResult;
-use KaririCode\Normalizer\Rule\Type\IntToStringRule;
+use KaririCode\Normalizer\Core\Result\FieldChange;
+use KaririCode\Normalizer\Core\Result\NormalizationResult;
+use KaririCode\Normalizer\Core\Rule\Type\IntToStringRule;
 use KaririCode\Normalizer\Tests\Support\Level;
 use KaririCode\Normalizer\Tests\Support\Plan;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -48,7 +48,7 @@ final class NormalizerEngineTest extends TestCase
                 'paid' => [['bool_to_string', ['true_value' => 'yes', 'false_value' => 'no']]],
                 'plan' => ['enum'],
                 'tags' => [['unique_values']],
-                'since' => [[new \KaririCode\Normalizer\Rule\Object\DateTimeRule(), ['format' => 'Y-m-d']]],
+                'since' => [[new \KaririCode\Normalizer\Core\Rule\Object\DateTimeRule(), ['format' => 'Y-m-d']]],
             ],
         );
 

@@ -9,7 +9,7 @@ readers of SPEC-001 §4: a missing required parameter throws
 in the direction that uses it, whatever the value. "Unchanged" means
 the value given is returned as it is (`===`).
 
-## 1. Objects (`Rule\Object`)
+## 1. Objects (`Core\Rule\Object`)
 
 | Alias | Name | Parameters |
 |---|---|---|
@@ -54,7 +54,7 @@ lowercase characters, hyphenated. Reading: a UUID string becomes the
 canonical string, or `class::fromString(canonical)` with `class`. Other
 values are unchanged.
 
-## 2. Types (`Rule\Type`)
+## 2. Types (`Core\Rule\Type`)
 
 | Alias | Name | Parameters |
 |---|---|---|
@@ -70,7 +70,7 @@ values are unchanged.
 | `float_to_string` | finite floats: `var_export()`'s shortest round-trip form (`0.1`, `3.0`, `1.0E+25`, `-0.0`); with `precision`, `number_format()` rounded half away from zero, `.` as separator, no thousands separator | strings matching `\A-?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?\z` that give a finite float | INF, NAN, ints; `" 1.5"`, `"1,5"`, `"+1.5"`, `"0x1A"`, `"1e999"` |
 | `null_to_default` | null as `default` | a value identical to `default` as null | other values |
 
-## 3. Collections (`Rule\Collection`)
+## 3. Collections (`Core\Rule\Collection`)
 
 | Alias | Name | Parameters | Writing | Reading |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ values are unchanged.
 
 Non-arrays are unchanged.
 
-## 4. Key Formats (`Rule\Format`)
+## 4. Key Formats (`Core\Rule\Format`)
 
 | Alias | Name | Parameters | Writing | Reading |
 |---|---|---|---|---|
@@ -99,7 +99,7 @@ strings, so integer keys take part (`0` becomes `user_0`, and back). With
 array would get one key, the value is unchanged. Non-arrays are
 unchanged.
 
-## 5. Filters (`Rule\Filter`)
+## 5. Filters (`Core\Rule\Filter`)
 
 | Alias | Name | Parameters | Both directions |
 |---|---|---|---|

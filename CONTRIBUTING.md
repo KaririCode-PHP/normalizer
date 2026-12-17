@@ -62,7 +62,7 @@ in the QD-V433 record.
    `Exception\NormalizerException` (ADR-004); `src` throws no SPL
    exception, and messages never quote values.
 8. Calls with three or more arguments name them (Spec V4.3.3 §30).
-9. A new built-in rule gets a class in `Rule/`, an alias in
+9. A new built-in rule gets a class in `Core/Rule/`, an alias in
    `InMemoryRuleRegistry::withDefaults()`, a row in SPEC-002 and tests of
    both directions, of what it leaves unchanged and of its parameters.
 

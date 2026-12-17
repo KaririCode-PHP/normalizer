@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Normalizer\Event;
 
-use KaririCode\Normalizer\Result\NormalizationResult;
+use KaririCode\Normalizer\Core\Result\NormalizationResult;
 
 // ── Event: NormalizationCompletedEvent ───────────────────────────────
 // Reports a finished call, its direction and how long it took.
