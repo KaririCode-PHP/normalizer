@@ -1,0 +1,14 @@
+{
+    "schema_version": "1.0",
+    "php_version": "8.4.28",
+    "lanes": {
+        "normalizer-normalize/jit": {
+            "instructions": 146555414,
+            "ratio": null
+        },
+        "normalizer-normalize/opcache": {
+            "instructions": 176778582,
+            "ratio": null
+        }
+    }
+}

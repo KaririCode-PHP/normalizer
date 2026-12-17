@@ -48,7 +48,7 @@ final class Keys
     {
         $renamed = [];
 
-        /** @var mixed $item */
+        /** @var mixed $item Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         foreach ($array as $key => $item) {
             if ($recursive && is_array($item)) {
                 $item = self::renamed(array: $item, rename: $rename, recursive: true);
@@ -101,10 +101,9 @@ final class Keys
         $keys = $context->arrayParameter('keys');
         $named = [];
 
-        /** @var mixed $key */
         foreach ($keys as $key) {
             if (!is_int($key) && !is_string($key)) {
-                throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'keys', expected: 'a list of strings and integers', given: 'a list holding ' . get_debug_type($key));
+                throw InvalidRuleException::keysListHoldsAnInvalidKey(field: $context->field, givenType: get_debug_type($key));
             }
 
             $named[$key] = true;
@@ -112,6 +111,6 @@ final class Keys
 
         return array_is_list($keys)
             ? $named
-            : throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'keys', expected: 'a list of strings and integers', given: 'a map');
+            : throw InvalidRuleException::keysNotAList($context->field);
     }
 }

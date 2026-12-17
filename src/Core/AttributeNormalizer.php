@@ -76,7 +76,7 @@ final readonly class AttributeNormalizer
         $result = $this->engine->denormalize(array_intersect_key($data, $fieldRules), $fieldRules);
         $copy = $target;
 
-        /** @var mixed $value */
+        /** @var mixed $value Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         foreach ($result->converted as $property => $value) {
             $copy = $this->write(target: $copy, property: (string) $property, value: $value);
         }

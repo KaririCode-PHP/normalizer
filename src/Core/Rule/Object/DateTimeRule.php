@@ -87,7 +87,7 @@ final readonly class DateTimeRule implements NormalizationRule
     {
         $format = $context->stringParameter('format', self::FORMAT);
 
-        return $format !== '' ? $format : throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'format', expected: 'a non-empty date format');
+        return $format !== '' ? $format : throw InvalidRuleException::dateFormatEmpty($context->field);
     }
 
     /**
@@ -101,7 +101,7 @@ final readonly class DateTimeRule implements NormalizationRule
             return $class;
         }
 
-        throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'class', expected: 'DateTimeImmutable, DateTime or a subclass of either');
+        throw InvalidRuleException::dateClassInvalid($context->field);
     }
 
     private static function converted(DateTimeImmutable $date, DateTimeZone $zone, NormalizationContext $context): DateTimeImmutable

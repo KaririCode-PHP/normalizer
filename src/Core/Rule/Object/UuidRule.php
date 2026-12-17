@@ -87,6 +87,6 @@ final readonly class UuidRule implements NormalizationRule
     {
         $factory = [$context->stringParameter('class'), 'fromString'];
 
-        return is_callable($factory) ? Closure::fromCallable($factory) : throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'class', expected: 'a class with a public static fromString()');
+        return is_callable($factory) ? Closure::fromCallable($factory) : throw InvalidRuleException::uuidClassInvalid($context->field);
     }
 }

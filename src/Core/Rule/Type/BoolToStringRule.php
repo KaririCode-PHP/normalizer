@@ -74,7 +74,7 @@ final readonly class BoolToStringRule implements NormalizationRule
         $false = $context->stringParameter('false_value', 'false');
 
         if (mb_strtolower($true, 'UTF-8') === mb_strtolower($false, 'UTF-8')) {
-            throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'false_value', expected: 'a word other than true_value, ignoring case');
+            throw InvalidRuleException::falseValueSameAsTrue($context->field);
         }
 
         return [$true, $false];

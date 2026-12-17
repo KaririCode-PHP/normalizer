@@ -56,11 +56,11 @@ final readonly class NullToDefaultRule implements NormalizationRule
 
     private static function default(NormalizationContext $context): string|int|float|bool
     {
-        /** @var mixed $default */
+        /** @var mixed $default Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         $default = $context->parameter('default', '');
 
         return is_scalar($default)
             ? $default
-            : throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'default', expected: 'a string, an integer, a float or a boolean', given: get_debug_type($default));
+            : throw InvalidRuleException::defaultNotAScalar(field: $context->field, givenType: get_debug_type($default));
     }
 }

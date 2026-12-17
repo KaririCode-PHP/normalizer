@@ -70,7 +70,7 @@ final readonly class SortKeysRule implements NormalizationRule
             return $array;
         }
 
-        /** @var mixed $item */
+        /** @var mixed $item Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         foreach ($array as $key => $item) {
             if (is_array($item)) {
                 $array[$key] = self::sorted(array: $item, recursive: true);

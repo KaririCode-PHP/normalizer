@@ -51,6 +51,26 @@ final class ExceptionsTest extends TestCase
         yield 'undeclared' => [static fn(): Throwable => InvalidAttributeException::undeclared('App\\Dto'), NormalizerCode::InvalidAttribute, Configuration::class, '"App\\\\Dto" declares no #[Normalize] property, so there is nothing to normalize or fill.'];
         yield 'not an array' => [static fn(): Throwable => UnsupportedInputException::notAnArray('string'), NormalizerCode::UnsupportedInput, Validation::class, "The normalizer's processors expect an array of fields, string given."];
         yield 'a long name is cut' => [static fn(): Throwable => InvalidRuleException::unknownAlias(str_repeat('a', 200)), NormalizerCode::UnknownRuleAlias, Configuration::class, 'No rule is registered under the alias "' . str_repeat('a', 128) . '…".'];
+        yield 'rulesNotAList' => [static fn(): Throwable => InvalidRuleException::rulesNotAList('a.b'), NormalizerCode::from(3603), Configuration::class, 'Invalid rule definition for field "a.b": the rules of a field are a list.'];
+        yield 'ruleMalformed' => [static fn(): Throwable => InvalidRuleException::ruleMalformed('a.b'), NormalizerCode::from(3603), Configuration::class, 'Invalid rule definition for field "a.b": a rule is an alias, a NormalizationRule, or [alias or rule, parameters].'];
+        yield 'ruleNameMissing' => [static fn(): Throwable => InvalidRuleException::ruleNameMissing('a.b'), NormalizerCode::from(3603), Configuration::class, 'Invalid rule definition for field "a.b": the first item names the rule, by alias or as a NormalizationRule.'];
+        yield 'ruleParametersNotAMap' => [static fn(): Throwable => InvalidRuleException::ruleParametersNotAMap('a.b'), NormalizerCode::from(3603), Configuration::class, 'Invalid rule definition for field "a.b": the parameters of a rule are a map of names to values.'];
+        yield 'parameterNotAnInteger' => [static fn(): Throwable => InvalidRuleException::parameterNotAnInteger('price', 'precision', 'string'), NormalizerCode::from(3605), Configuration::class, 'The parameter "precision" of a rule on field "price" must be an integer, string given.'];
+        yield 'parameterNotAString' => [static fn(): Throwable => InvalidRuleException::parameterNotAString('name', 'prefix', 'int'), NormalizerCode::from(3605), Configuration::class, 'The parameter "prefix" of a rule on field "name" must be a string, int given.'];
+        yield 'parameterNotABoolean' => [static fn(): Throwable => InvalidRuleException::parameterNotABoolean('active', 'strict', 'string'), NormalizerCode::from(3605), Configuration::class, 'The parameter "strict" of a rule on field "active" must be a boolean, string given.'];
+        yield 'parameterNotAnArray' => [static fn(): Throwable => InvalidRuleException::parameterNotAnArray('data', 'keys', 'string'), NormalizerCode::from(3605), Configuration::class, 'The parameter "keys" of a rule on field "data" must be an array, string given.'];
+        yield 'keysListHoldsAnInvalidKey' => [static fn(): Throwable => InvalidRuleException::keysListHoldsAnInvalidKey('data', 'float'), NormalizerCode::from(3605), Configuration::class, 'The parameter "keys" of a rule on field "data" must be a list of strings and integers, a list holding float given.'];
+        yield 'defaultNotAScalar' => [static fn(): Throwable => InvalidRuleException::defaultNotAScalar('nickname', 'array'), NormalizerCode::from(3605), Configuration::class, 'The parameter "default" of a rule on field "nickname" must be a string, an integer, a float or a boolean, array given.'];
+        yield 'timezoneInvalid' => [static fn(): Throwable => InvalidRuleException::timezoneInvalid('createdAt'), NormalizerCode::from(3605), Configuration::class, 'The parameter "timezone" of a rule on field "createdAt" must be a time zone identifier.'];
+        yield 'dateFormatEmpty' => [static fn(): Throwable => InvalidRuleException::dateFormatEmpty('createdAt'), NormalizerCode::from(3605), Configuration::class, 'The parameter "format" of a rule on field "createdAt" must be a non-empty date format.'];
+        yield 'dateClassInvalid' => [static fn(): Throwable => InvalidRuleException::dateClassInvalid('createdAt'), NormalizerCode::from(3605), Configuration::class, 'The parameter "class" of a rule on field "createdAt" must be DateTimeImmutable, DateTime or a subclass of either.'];
+        yield 'uuidClassInvalid' => [static fn(): Throwable => InvalidRuleException::uuidClassInvalid('id'), NormalizerCode::from(3605), Configuration::class, 'The parameter "class" of a rule on field "id" must be a class with a public static fromString().'];
+        yield 'prefixEmpty' => [static fn(): Throwable => InvalidRuleException::prefixEmpty('data'), NormalizerCode::from(3605), Configuration::class, 'The parameter "prefix" of a rule on field "data" must be a non-empty string.'];
+        yield 'keysNotAList' => [static fn(): Throwable => InvalidRuleException::keysNotAList('data'), NormalizerCode::from(3605), Configuration::class, 'The parameter "keys" of a rule on field "data" must be a list of strings and integers, a map given.'];
+        yield 'falseValueSameAsTrue' => [static fn(): Throwable => InvalidRuleException::falseValueSameAsTrue('active'), NormalizerCode::from(3605), Configuration::class, 'The parameter "false_value" of a rule on field "active" must be a word other than true_value, ignoring case.'];
+        yield 'classNotInstantiable' => [static fn(): Throwable => InvalidRuleException::classNotInstantiable('address'), NormalizerCode::from(3605), Configuration::class, 'The parameter "class" of a rule on field "address" must be the name of an instantiable class.'];
+        yield 'enumClassInvalid' => [static fn(): Throwable => InvalidRuleException::enumClassInvalid('status'), NormalizerCode::from(3605), Configuration::class, 'The parameter "enum_class" of a rule on field "status" must be the name of an enum.'];
+        yield 'parameterBelowMinimum' => [static fn(): Throwable => InvalidRuleException::parameterBelowMinimum('price', 'precision', 0), NormalizerCode::from(3605), Configuration::class, 'The parameter "precision" of a rule on field "price" must be an integer of 0 or more.'];
     }
 
     /**
@@ -87,6 +107,70 @@ final class ExceptionsTest extends TestCase
 
         foreach (NormalizerCode::cases() as $code) {
             self::assertTrue(NormalizerCode::block()->contains($code->value), $code->name);
+        }
+    }
+
+    /**
+     * What a handler reads instead of the message (Specification 4.8.1 §8.4; ADR-009).
+     *
+     * @return iterable<string, array{Closure(): Throwable, array<string, mixed>}>
+     */
+    public static function failureData(): iterable
+    {
+        yield 'rulesNotAList' => [static fn(): Throwable => InvalidRuleException::rulesNotAList('a.b'), ['field' => 'a.b']];
+        yield 'ruleMalformed' => [static fn(): Throwable => InvalidRuleException::ruleMalformed('a.b'), ['field' => 'a.b']];
+        yield 'ruleNameMissing' => [static fn(): Throwable => InvalidRuleException::ruleNameMissing('a.b'), ['field' => 'a.b']];
+        yield 'ruleParametersNotAMap' => [static fn(): Throwable => InvalidRuleException::ruleParametersNotAMap('a.b'), ['field' => 'a.b']];
+        yield 'parameterNotAnInteger' => [static fn(): Throwable => InvalidRuleException::parameterNotAnInteger('price', 'precision', 'string'), ['field' => 'price', 'parameter' => 'precision', 'givenType' => 'string']];
+        yield 'parameterNotAString' => [static fn(): Throwable => InvalidRuleException::parameterNotAString('name', 'prefix', 'int'), ['field' => 'name', 'parameter' => 'prefix', 'givenType' => 'int']];
+        yield 'parameterNotABoolean' => [static fn(): Throwable => InvalidRuleException::parameterNotABoolean('active', 'strict', 'string'), ['field' => 'active', 'parameter' => 'strict', 'givenType' => 'string']];
+        yield 'parameterNotAnArray' => [static fn(): Throwable => InvalidRuleException::parameterNotAnArray('data', 'keys', 'string'), ['field' => 'data', 'parameter' => 'keys', 'givenType' => 'string']];
+        yield 'keysListHoldsAnInvalidKey' => [static fn(): Throwable => InvalidRuleException::keysListHoldsAnInvalidKey('data', 'float'), ['field' => 'data', 'parameter' => 'keys', 'givenType' => 'float']];
+        yield 'defaultNotAScalar' => [static fn(): Throwable => InvalidRuleException::defaultNotAScalar('nickname', 'array'), ['field' => 'nickname', 'parameter' => 'default', 'givenType' => 'array']];
+        yield 'timezoneInvalid' => [static fn(): Throwable => InvalidRuleException::timezoneInvalid('createdAt'), ['field' => 'createdAt', 'parameter' => 'timezone']];
+        yield 'dateFormatEmpty' => [static fn(): Throwable => InvalidRuleException::dateFormatEmpty('createdAt'), ['field' => 'createdAt', 'parameter' => 'format']];
+        yield 'dateClassInvalid' => [static fn(): Throwable => InvalidRuleException::dateClassInvalid('createdAt'), ['field' => 'createdAt', 'parameter' => 'class']];
+        yield 'uuidClassInvalid' => [static fn(): Throwable => InvalidRuleException::uuidClassInvalid('id'), ['field' => 'id', 'parameter' => 'class']];
+        yield 'prefixEmpty' => [static fn(): Throwable => InvalidRuleException::prefixEmpty('data'), ['field' => 'data', 'parameter' => 'prefix']];
+        yield 'keysNotAList' => [static fn(): Throwable => InvalidRuleException::keysNotAList('data'), ['field' => 'data', 'parameter' => 'keys']];
+        yield 'falseValueSameAsTrue' => [static fn(): Throwable => InvalidRuleException::falseValueSameAsTrue('active'), ['field' => 'active', 'parameter' => 'false_value']];
+        yield 'classNotInstantiable' => [static fn(): Throwable => InvalidRuleException::classNotInstantiable('address'), ['field' => 'address', 'parameter' => 'class']];
+        yield 'enumClassInvalid' => [static fn(): Throwable => InvalidRuleException::enumClassInvalid('status'), ['field' => 'status', 'parameter' => 'enum_class']];
+        yield 'parameterBelowMinimum' => [static fn(): Throwable => InvalidRuleException::parameterBelowMinimum('price', 'precision', 0), ['field' => 'price', 'parameter' => 'precision', 'minimum' => 0]];
+        yield 'namedArguments' => [static fn(): Throwable => InvalidRuleException::namedArguments(attribute: 'Normalize', names: ['precision']), ['attribute' => 'Normalize', 'names' => ['precision']]];
+        yield 'invalidBinding' => [static fn(): Throwable => ConfigurationException::invalidBinding(id: 'App\\Service', type: 'array'), ['serviceId' => 'App\\Service', 'resolvedType' => 'array']];
+        yield 'doesNotFit' => [static fn(): Throwable => PropertyMismatchException::doesNotFit(property: 'App\\Dto::$age', type: 'string'), ['property' => 'App\\Dto::$age', 'givenType' => 'string']];
+        yield 'notAnArray' => [static fn(): Throwable => UnsupportedInputException::notAnArray('string'), ['givenType' => 'string']];
+        yield 'undeclared' => [static fn(): Throwable => InvalidAttributeException::undeclared('App\\Dto'), ['class' => 'App\\Dto']];
+    }
+
+    /**
+     * @param Closure(): Throwable $build
+     * @param array<string, mixed>  $data
+     */
+    #[Test]
+    #[DataProvider('failureData')]
+    public function eachFailureCarriesItsData(Closure $build, array $data): void
+    {
+        $failure = $build();
+        $carried = [];
+
+        foreach (new \ReflectionObject($failure)->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+            $value = $property->getValue($failure);
+
+            if ($property->getDeclaringClass()->getName() === $failure::class && null !== $value && '' !== $value && [] !== $value) {
+                $carried[$property->getName()] = $value;
+            }
+        }
+
+        self::assertSame($data, $carried);
+    }
+
+    #[Test]
+    public function theFactoriesThatTakeATextAreDeprecated(): void
+    {
+        foreach (['invalidDefinition', 'invalidParameter'] as $method) {
+            self::assertMatchesRegularExpression('/@deprecated 4\.1\.0 Removed in 5\.0\.0/', (string) new \ReflectionMethod(InvalidRuleException::class, $method)->getDocComment(), $method);
         }
     }
 }

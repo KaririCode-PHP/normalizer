@@ -171,7 +171,7 @@ final class TypeRulesTest extends RuleTestCase
         self::assertNormalizes('1234567.89', $rule, 1234567.891, ['precision' => 2]);
         self::assertNormalizes('10000000000000000905969664', $rule, 1.0E25, ['precision' => 0]);
         self::assertDenormalizes(12.5, $rule, '12.50', ['precision' => 2]);
-        self::assertRefused($rule, ['precision' => -1], NormalizerCode::InvalidRuleParameter, 'must be an integer of 0 or more, -1 given.');
+        self::assertRefused($rule, ['precision' => -1], NormalizerCode::InvalidRuleParameter, 'must be an integer of 0 or more.');
         self::assertRefused($rule, ['precision' => '2'], NormalizerCode::InvalidRuleParameter, 'must be an integer, string given.');
     }
 

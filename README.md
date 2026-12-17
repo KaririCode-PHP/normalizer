@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Writes dates, enums, UUIDs and objects in plain form and reads them back, through rule maps or attributes.
 
@@ -279,26 +280,28 @@ NRM 3600–3699:
 | 3640 | UnsupportedInputException | Validation | a processor received something other than an array |
 
 Messages name fields, aliases, parameters, properties and types — never
-values.
+values. Each named constructor states one rule and sets typed data that a
+handler reads instead of the message: `$field`, `$parameter`, `$minimum`,
+`$givenType`, `$alias`, `$property`, `$class`, `$serviceId`… (ADR-009).
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | NRM 3600–3699 |
 
 ## Compatibility
 
-The 31 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 17 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 31 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 17 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
-The quality gates run through KaririCode Devkit (`kcode` 1.8.0), with
+The quality gates run through KaririCode Devkit (`kcode` 1.9.0), with
 the configs committed at the root; there is no `require-dev`, Docker or
 Makefile.
 
@@ -307,6 +310,7 @@ composer install     # the runtime dependencies, from composer.lock
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # style, PHPStan, Psalm, complexity, the three suites, mutation
 composer security    # validate, audit of both locks, secret scan
+composer perf-cachegrind  # the instructions of a normalization, where Valgrind is installed (ADR-009)
 composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 ```
 
@@ -314,7 +318,8 @@ composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 |---|---|
 | Tests | unit, integration and conformance suites; 100 % of lines covered |
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
-| Mutation testing | MSI recorded in [QD-V460](docs/quality/QD-V460-COMPLIANCE.md) |
+| Mutation testing | MSI recorded in [QD-V480](docs/quality/QD-V480-COMPLIANCE.md) |
+| Instruction counts | the normalization lane within 1% of its baseline (§13.4) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
@@ -324,7 +329,8 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 
 - [SPEC-001: KaririCode\Normalizer 3.2 — The Engine](docs/spec/SPEC-001-normalization-engine.md)
 - [SPEC-002: KaririCode\Normalizer 3.2 — Rule Reference](docs/spec/SPEC-002-rule-reference.md)
-- [Architecture decision records](docs/adr) (8)
+- [Architecture decision records](docs/adr) (9)
+- [QD-V480-COMPLIANCE: kariricode/normalizer](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/normalizer](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/normalizer 3.2.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [KaririCode\Normalizer — Documentation](docs/README.md)

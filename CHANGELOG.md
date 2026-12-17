@@ -6,6 +6,57 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-17
+
+Conformance with KaririCode Specification 4.8.1 (ADR-009). Nothing a 4.0
+caller uses is removed; codes stay, and no message repeats a rejected value.
+
+### Added
+
+- One named constructor per rule (§8.4, E-073):
+  `InvalidRuleException::rulesNotAList()`, `ruleMalformed()`,
+  `ruleNameMissing()`, `ruleParametersNotAMap()`,
+  `parameterNotAnInteger()`, `parameterNotAString()`,
+  `parameterNotABoolean()`, `parameterNotAnArray()`,
+  `parameterBelowMinimum()`, `timezoneInvalid()`, `dateFormatEmpty()`,
+  `dateClassInvalid()`, `uuidClassInvalid()`, `prefixEmpty()`,
+  `keysNotAList()`, `keysListHoldsAnInvalidKey()`,
+  `falseValueSameAsTrue()`, `classNotInstantiable()`, `enumClassInvalid()`
+  and `defaultNotAScalar()`.
+- Typed failure data, `public private(set)`, on every exception:
+  `$field`, `$parameter`, `$minimum`, `$givenType`, `$alias`, `$attribute`,
+  `$names`, `$serviceId`, `$resolvedType`, `$property`, `$class`.
+- Instruction lane `normalizer-normalize`, with OPcache and with JIT, its
+  baseline in `tools/quality/devkit-instructions.json` and `composer
+  perf-cachegrind` (§13.4); 4.1.0 counts within 0.02% of 4.0.0 on it.
+- `ExceptionShapeTest` in the conformance suite; the exception test checks
+  each rule's code, message and data.
+
+### Changed
+
+- Every call site throws the named constructor of its rule;
+  `RuleContext::invalid()`, which built the exception its callers threw,
+  goes, so each exception reports the line that found the fault (E-074).
+- A rule's message no longer repeats the rejected precision or time zone
+  (E-047). Messages are not part of the compatibility promise (§32.3).
+- Nineteen inline overrides name the analyser limitation beside them; one
+  that changed nothing goes (E-077).
+- The PER-CS rule set takes its canonical name, `@PER-CS3x0`; a test drops
+  its `test` prefix (§19.8).
+- CI runs KaririCode Devkit 1.9.0 from its release PHAR, checked by
+  SHA-256; `composer.json` declares Specification 4.8.1.
+
+### Deprecated
+
+- `InvalidRuleException::invalidDefinition()` and `invalidParameter()`,
+  which take a text: use the named constructor of the rule. Both go in
+  5.0.0.
+- The public constructors of `ConfigurationException`,
+  `InvalidAttributeException`, `InvalidRuleException`,
+  `PropertyMismatchException` and `UnsupportedInputException`, inherited
+  from their `kariricode/exception` base: each class now declares it with
+  `@deprecated 4.1.0 Private in 5.0.0`.
+
 ## [4.0.0] - 2026-12-16
 
 The folders of `src/` follow the project structure of the KaririCode

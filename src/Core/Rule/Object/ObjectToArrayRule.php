@@ -75,7 +75,7 @@ final readonly class ObjectToArrayRule implements NormalizationRule
             // `new` in this strict_types file checks the arguments without
             // coercion; ReflectionClass::newInstanceArgs() would cast "41"
             // to 41. The class is the application's, so Psalm cannot see it.
-            /** @psalm-suppress MixedMethodCall */
+            /** @psalm-suppress MixedMethodCall Psalm cannot type the constructor of a class known only as a class-string (E-077) */
             return new $name(...array_intersect_key($value, array_flip($names)));
         } catch (TypeError) {
             return $value;
@@ -119,7 +119,7 @@ final readonly class ObjectToArrayRule implements NormalizationRule
      */
     private static function walk(array $array, array $path): ?array
     {
-        /** @var mixed $item */
+        /** @var mixed $item Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         foreach ($array as $key => $item) {
             if (is_array($item)) {
                 $array[$key] = self::walk(array: $item, path: $path);
@@ -148,6 +148,6 @@ final readonly class ObjectToArrayRule implements NormalizationRule
             return $reflection;
         }
 
-        throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'class', expected: 'the name of an instantiable class');
+        throw InvalidRuleException::classNotInstantiable($context->field);
     }
 }

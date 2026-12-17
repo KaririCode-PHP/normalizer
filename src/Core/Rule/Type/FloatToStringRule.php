@@ -78,6 +78,6 @@ final readonly class FloatToStringRule implements NormalizationRule
 
         return $precision >= 0
             ? $precision
-            : throw InvalidRuleException::invalidParameter(field: $context->field, parameter: 'precision', expected: 'an integer of 0 or more', given: (string) $precision);
+            : throw InvalidRuleException::parameterBelowMinimum(field: $context->field, parameter: 'precision', minimum: 0);
     }
 }
