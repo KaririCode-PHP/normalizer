@@ -96,7 +96,10 @@
                 "level": 2
             },
             "spec": "4.8.1",
-            "error-code-range": "NRM 3600–3699"
+            "error-code-range": "NRM 3600–3699",
+            "providers": [
+                "KaririCode\\Normalizer\\Provider\\NormalizerServiceProvider"
+            ]
         },
         "branch-alias": {
             "dev-main": "4.x-dev"
