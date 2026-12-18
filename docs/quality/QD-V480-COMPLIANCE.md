@@ -1,11 +1,11 @@
 # QD-V480-COMPLIANCE: kariricode/normalizer
 
 Quality record against KaririCode Specification 4.8.1 (§29.4), written from
-measured runs: the CI run of `main` at `c5aa969ab7d01c0c38f8bf4dd8df7bf0f2fa2661`
-(2026-12-17), [run 50175462816](https://github.com/KaririCode-PHP/normalizer/actions/runs/50175462816), on PHP 8.4.29 with
+measured runs: the CI run of `main` at `f4caddefaae90dfbae7a31dbf99a5bf01ced61e0`
+(2026-12-18), [run 50269904833](https://github.com/KaririCode-PHP/normalizer/actions/runs/50269904833), on PHP 8.4.29 with
 KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
 `a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b`) and the
-tools locked in `devkit.lock`. The component version is 4.1.0, released from this revision.
+tools locked in `devkit.lock`. The component version is 4.2.0, released from this revision.
 
 **Status: PASS** — every §29.1 check that applies ran and passed.
 
@@ -19,7 +19,7 @@ tools locked in `devkit.lock`. The component version is 4.1.0, released from thi
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
 | Complexity | `composer complexity` | §13 budgets | 196 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 48 file(s) in 40 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 48 file(s) in 44 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | normalizer-normalize 176,778,582 (opcache) and 146,555,414 (jit) instructions per steady pass, PHP 8.4.28, +0.00% of the baseline with `opcache.file_update_protection=0`; 4.0.0 counts 0.0003% and 0.02% fewer on this lane (local run; ADR-009) | pass |
 | Unit tests | `composer test` | every suite passes; failOn* set | 356 tests, 4345 assertions | pass |
 | Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 99%, mutation code coverage 100%, 3 escaped | pass |
