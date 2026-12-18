@@ -260,6 +260,13 @@ The provider binds the registry, the engine and the
 `AttributeNormalizer` as singletons (bind a `PropertyInspector` and a
 `PropertyChangeApplier` for it).
 
+kariricode/framework 6.1 boots `NormalizerServiceProvider` without being told: the
+package declares it under `extra.kariricode.providers` of its
+composer.json, and `PackageManifest` reads it from the installed
+packages. An application that needs another configuration passes its own
+instance to `PackageManifest::providers()`, which takes the place of the
+declared one.
+
 ## Limits
 
 - A value a rule leaves unchanged can reach code that expected the converted type: validate after denormalizing ([ADR-002](docs/adr/ADR-002-plain-forms-both-ways.md)).
