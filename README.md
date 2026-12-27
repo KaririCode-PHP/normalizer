@@ -308,7 +308,7 @@ The 31 public types tagged `@api` are covered: within 4.x, a release does not re
 
 ## Development
 
-The quality gates run through KaririCode Devkit (`kcode` 1.9.0), with
+The quality gates run through KaririCode Devkit (`kcode` 1.14.0), with
 the configs committed at the root; there is no `require-dev`, Docker or
 Makefile.
 
