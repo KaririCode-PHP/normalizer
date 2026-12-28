@@ -1,6 +1,6 @@
-# SPEC-002: KaririCode\Normalizer 3.2 — Rule Reference
+# SPEC-002: KaririCode\Normalizer 4.x — Rule Reference
 
-- **Version:** 3.2.0
+- **Version:** 4.x
 - **Rules:** 17, all registered by `InMemoryRuleRegistry::withDefaults()`
 
 Every rule reads its parameters before the value, through the typed
