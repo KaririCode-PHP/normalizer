@@ -16,6 +16,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
   complexity rule (Specification E-099). Remove only the abandoned extension
   from the engineering lock; retain runtime dependencies and quality ceilings.
 
+## [4.2.1] - 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
+
 ## [4.2.0] - 2026-12-18
 
 ### Added
