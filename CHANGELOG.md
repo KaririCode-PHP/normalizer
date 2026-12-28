@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Dependencies
+
+- Accept published Exception 3.x alongside the existing 2.x range.
+
 ### Changed
 
 - Adopt signed and attested DevKit 1.14.0 and its first-party cognitive
