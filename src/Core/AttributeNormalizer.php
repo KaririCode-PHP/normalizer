@@ -26,7 +26,7 @@ use ReflectionProperty;
  * properties may be uninitialized), runs their rules backwards over an
  * array and writes the values into a copy of the target through a
  * PropertyChangeApplier, so readonly DTOs work (kariricode/property-
- * inspector 3 implements both ports). Only declared properties are read
+ * inspector implements both ports). Only declared properties are read
  * or written: other keys of the data are ignored, so data cannot set a
  * property nobody declared.
  *
