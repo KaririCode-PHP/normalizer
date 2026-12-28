@@ -2,7 +2,7 @@
 
 ## Architecture
 
-```
+```text
 array of fields + rule map ─────────────► NormalizerEngine::normalize(data, map)
                                              │  every definition resolved and checked first (RuleRegistry, InvalidRuleException)
 object + #[Normalize] ─► AttributeNormalizer │  NormalizationStartedEvent ─► observer
@@ -37,4 +37,5 @@ kariricode/contract container ─► NormalizerServiceProvider: registry, engine
 | [SPEC-001](spec/SPEC-001-normalization-engine.md) | The engine: rules, context, registry, results, attributes, events, integrations |
 | [SPEC-002](spec/SPEC-002-rule-reference.md) | The 17 rules |
 | [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | Measured gate results of 4.1.0 against Specification 4.8.1 |
+| [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md) | Measured gate results of 4.0.0 against Specification 4.6 |
 | [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | Quality record against Spec V4.3.3 |

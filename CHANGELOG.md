@@ -16,6 +16,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
   complexity rule (Specification E-099). Remove only the abandoned extension
   from the engineering lock; retain runtime dependencies and quality ceilings.
 
+### Documentation
+
+- The README now opens with what the library is for, its use cases and its
+  feature families (Specification 4.11.0 §17.2, E-101). It no longer says that
+  parameter values are checked before the data is read, and *Limits* covers
+  misspelled parameter names, rules without an inverse and lists of records.
+
 ## [4.2.1] - 2026-12-20
 
 ### Documentation

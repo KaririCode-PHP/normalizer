@@ -10,17 +10,20 @@
 
 Writes dates, enums, UUIDs and objects in plain form and reads them back, through rule maps or attributes.
 
-Bidirectional normalization for PHP 8.4: dates, enum cases, UUIDs, objects and
-scalars written in a plain form and read back into what they were. A rule map
-names the rules of each field; `normalize()` runs them in order and
-`denormalize()` runs their inverses, last rule first, so one map serves both
-directions. A value a rule cannot convert is returned unchanged, never cast or
-cut; key rules refuse a renaming that would lose an entry. DTOs normalize
-through opt-in `#[Normalize]` attributes and are filled back as type-checked
-copies.
+Application code works with dates, enums, UUIDs and objects; JSON, CSV files,
+queues and database rows hold only text, numbers and arrays. This library
+converts between the two with one declaration per field: `normalize()` writes
+the plain form, and `denormalize()` reads it back from the same rules.
+
+Use it to export records and import them again, to put typed messages on a
+queue, to give the fields of a payload the key style of a partner's API, or to
+fill a readonly DTO from request data without exposing its other properties.
+It works on plain arrays, and on DTOs through attributes. It needs no
+framework and no running service.
 
 ## Contents
 
+- [Overview](#overview)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -41,37 +44,76 @@ copies.
 - [Changelog](#changelog)
 - [License](#license)
 
+## Overview
+
+A rule map names the rules of each field. `normalize()` runs them in order;
+`denormalize()` runs their inverses, last rule first, so one map describes both
+directions. A value that a rule cannot convert is returned unchanged, never
+cast or cut, and every result lists what changed.
+
+| You want to | Use | See |
+|---|---|---|
+| write dates, enums and floats to JSON or CSV and read the same values back | a rule map with `datetime`, `enum`, `float_to_string` | [Usage](#usage) |
+| answer an API request with camelCase keys while the code uses snake_case | `camel_case_keys`, `snake_case_keys` | [Rules](#rules) |
+| turn an object into an array, or an array into an object | `object_to_array` | [Rules](#rules) |
+| fill a DTO from client data, only in the properties you declared | `#[Normalize]` | [Attributes](#attributes) |
+| let only known keys through, or complete missing ones | `whitelist_keys`, `default_values` | [Rules](#rules) |
+| convert rows as steps of an export or an import | the two processors | [Integrations](#integrations) |
+
+The normalizer stops at plain arrays and scalars. Writing them as JSON, XML or
+CSV is the work of kariricode/serializer, deciding whether values are
+acceptable that of kariricode/validator, and copying fields between objects of
+different shapes that of kariricode/mapper. Transport, storage and the limits
+on input size stay with the application.
+
 ## Features
 
-- **17 rules, both ways** — objects (`datetime`, `enum`,
-  `object_to_array`, `uuid`), types (`bool_to_string`, `int_to_string`,
-  `float_to_string`, `null_to_default`), collections (`sort_keys`,
-  `unique_values`, `compact`), key formats (`snake_case_keys`,
-  `camel_case_keys`, `prefix_keys`) and filters (`whitelist_keys`,
-  `blacklist_keys`, `default_values`) — and a registry for your own
-  (SPEC-002).
-- **Round trips without losses** — dates keep their microseconds and
-  offset, floats every digit, integers read back only from their decimal
-  form; what does not convert stays as it was (ADR-002, ADR-008).
-- **Checked rule maps** — every definition and parameter is checked
-  before the data is read, so a mistake throws `InvalidRuleException` on
-  the first call (ADR-001).
-- **No lost entries** — two keys that would end up with one name leave
-  the map as it was (ADR-005).
-- **Attributes** — `#[Normalize]` opts a property in with its rules;
-  denormalizing writes into a **copy** of a target through the
-  kariricode/contract `PropertyChangeApplier`, declared properties only,
-  values checked against their types (ADR-003).
-- **Integrations** — `NormalizationProcessor` and
-  `DenormalizationProcessor` for pipelines (contract `Processor`), a
-  `ServiceProvider`, an observer for events (ADR-006).
-- **No dependencies** beyond kariricode/contract and
-  kariricode/exception.
+**Conversions**: 17 built-in rules. [Rules](#rules) shows each one in both directions.
+
+| Family | What it does | On the way back |
+|---|---|---|
+| Dates | writes a date in any format, with microseconds and offset by default | reads it strictly, in a time zone you name, into the date class you choose |
+| Enums | writes a case as its value, or its name for a pure enum | finds the case whose value or name is identical |
+| Objects | writes the public properties, nested objects included | builds a class you name through its constructor |
+| UUIDs | brings every accepted form to the canonical one | gives the canonical string, or an object of your UUID class |
+| Scalars | booleans, integers and floats as text; null as a default | reads only text that stands for exactly one value |
+| Keys | snake_case, camelCase, a prefix | the opposite case, the prefix removed; two keys never collapse into one |
+| Collections | sorts keys, drops duplicates or empty entries | leaves the value as it is: what was dropped does not come back |
+| Filters | keeps or removes named keys, adds missing ones from defaults | does the same again |
+
+**Ways to apply them**
+
+- **Rule maps** for arrays: rules chained per field, with parameters, on dotted
+  paths into nested data ([Rule maps](#rule-maps)).
+- **Attributes** for objects: `#[Normalize]` opts a property in. Data fills a
+  copy of the object, only in the declared properties, and each value must fit
+  the property's type without coercion. This part needs
+  kariricode/property-inspector or your own implementation of two ports
+  ([Attributes](#attributes)).
+- **Your own rules**: register a rule under an alias, or put an instance in the
+  map. The readers that the built-in rules use for dates, keys, words, paths
+  and property types are public ([Rule maps](#rule-maps)).
+
+**Observing**
+
+- **Record of changes**: field, rule, value before and value after, in an
+  immutable result; it can be turned off
+  ([Results and events](#results-and-events)).
+- **Events**: an optional observer receives the start and the end of each call,
+  with its direction and duration ([Results and events](#results-and-events)).
+
+**Integrations** ([details](#integrations))
+
+- **Pipelines**: one processor per direction for kariricode/processor-pipeline,
+  or for any consumer of the kariricode/contract `Processor` port.
+- **Containers**: a service provider for kariricode/contract containers, which
+  kariricode/framework boots without configuration.
 
 ## Requirements
 
 PHP 8.4 or later, with the mbstring extension.
-The candidate supports KaririCode Exception 2.x and 3.x.
+Composer installs kariricode/contract and kariricode/exception (2.0.3 or
+later, or 3.x).
 
 ## Installation
 
@@ -87,9 +129,9 @@ composer require kariricode/property-inspector   # only for #[Normalize] on obje
 
 declare(strict_types=1);
 
-use KaririCode\Normalizer\Core\NormalizerEngine;
-
 require 'vendor/autoload.php';
+
+use KaririCode\Normalizer\Core\NormalizerEngine;
 
 enum Status: string { case Active = 'active'; case Blocked = 'blocked'; }
 
@@ -110,14 +152,26 @@ $plain = $engine->normalize([
     'paid' => false,
     'meta' => ['sourceChannel' => 'web', 'campaignName' => 'natal'],
 ], $map)->converted;
-// ['createdAt' => '2026-12-02T13:30:00.250000+00:00', 'status' => 'active',
-//  'total' => '0.30000000000000004', 'paid' => 'false',
-//  'meta' => ['campaign_name' => 'natal', 'source_channel' => 'web']]
+
+assert($plain === [
+    'createdAt' => '2026-12-02T13:30:00.250000+00:00',
+    'status' => 'active',
+    'total' => '0.30000000000000004',
+    'paid' => 'false',
+    'meta' => ['campaign_name' => 'natal', 'source_channel' => 'web'],
+]);
 
 $typed = $engine->denormalize($plain, $map)->converted;
-// a DateTimeImmutable in UTC, Status::Active, 0.30000000000000004, false,
-// ['campaignName' => 'natal', 'sourceChannel' => 'web']
+
+assert($typed['createdAt'] == new DateTimeImmutable('2026-12-02 13:30:00.25', new DateTimeZone('UTC')));
+assert($typed['status'] === Status::Active);
+assert($typed['total'] === 0.1 + 0.2);
+assert($typed['paid'] === false);
+assert($typed['meta'] === ['campaignName' => 'natal', 'sourceChannel' => 'web']);
 ```
+
+`$plain` holds only strings and arrays, ready for `json_encode()`. The same map
+read it back into a date, an enum case, a float and a boolean.
 
 ## Rules
 
@@ -168,6 +222,9 @@ $map = [
   `[['enum', ['enum_class' => Level::class]], 'int_to_string']`,
   `Level::High` becomes `2`, then `"2"`, and `"2"` reads back as `2`,
   then `Level::High`.
+- The aliases and the form of every definition are checked before the data is
+  read, so a misspelled alias throws `InvalidRuleException` on the first call.
+  The value of a parameter is checked when its rule runs.
 - Register your own rules under an alias:
   `$registry = InMemoryRuleRegistry::withDefaults(); $registry->register('money', new MoneyRule());`
   and pass it to the engine.
@@ -249,7 +306,7 @@ use KaririCode\Normalizer\Integration\DenormalizationProcessor;
 use KaririCode\Normalizer\Integration\NormalizationProcessor;
 use KaririCode\ProcessorPipeline\Core\Pipeline\Pipeline;
 
-// kariricode/processor-pipeline 2, or anything that takes a contract Processor
+// kariricode/processor-pipeline, or anything that takes a contract Processor
 $export = new Pipeline([new NormalizationProcessor($engine, $map), new SerializationProcessor($serializer, 'csv')]);
 $import = new Pipeline([new DeserializationProcessor($serializer, 'json'), $sanitize, new DenormalizationProcessor($engine, $map), $validate]);
 
@@ -270,9 +327,25 @@ declared one.
 
 ## Limits
 
-- A value a rule leaves unchanged can reach code that expected the converted type: validate after denormalizing ([ADR-002](docs/adr/ADR-002-plain-forms-both-ways.md)).
-- A key map with a collision is not renamed at all ([ADR-005](docs/adr/ADR-005-keys-without-lost-entries.md)).
-- Attributes need an implementation of the Inspection ports, such as kariricode/property-inspector, and an enum property takes only a case ([ADR-003](docs/adr/ADR-003-attributes-through-the-inspection-ports.md)).
+- A value a rule leaves unchanged can reach code that expected the converted
+  type: validate after denormalizing
+  ([ADR-002](docs/adr/ADR-002-plain-forms-both-ways.md)).
+- Not every rule has an inverse: sorted, deduplicated, compacted and filtered
+  data is not restored, and a key changes case by words, so `userID` comes back
+  as `userId` ([SPEC-002](docs/spec/SPEC-002-rule-reference.md)).
+- A misspelled parameter name is not refused: the rule uses its default. An
+  invalid parameter value throws only when the input has the field
+  ([SPEC-001](docs/spec/SPEC-001-normalization-engine.md)).
+- `object_to_array` leaves dates and enum cases inside the object as they are,
+  and does not convert an object graph with a cycle
+  ([SPEC-002](docs/spec/SPEC-002-rule-reference.md)).
+- Paths have no wildcard: to convert a field of every record in a list, call the
+  engine per record ([SPEC-001](docs/spec/SPEC-001-normalization-engine.md)).
+- A key map with a collision is not renamed at all
+  ([ADR-005](docs/adr/ADR-005-keys-without-lost-entries.md)).
+- Attributes need an implementation of the Inspection ports, such as
+  kariricode/property-inspector, and an enum property takes only a case
+  ([ADR-003](docs/adr/ADR-003-attributes-through-the-inspection-ports.md)).
 
 ## Errors
 
@@ -294,14 +367,16 @@ handler reads instead of the message: `$field`, `$parameter`, `$minimum`,
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md).
 
 | Standard | Declared in `composer.json` |
 |---|---|
 | KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
-| OWASP ASVS | 5.0, level 2 |
+| [OWASP ASVS](SECURITY.md#asvs-50) | 5.0, level 2 |
 | Error codes | NRM 3600–3699 |
+
+The records of earlier versions stay in [docs/quality](docs/quality).
 
 ## Compatibility
 
@@ -309,9 +384,11 @@ The 31 public types tagged `@api` are covered: within 4.x, a release does not re
 
 ## Development
 
-The quality gates run through KaririCode Devkit (`kcode` 1.14.0), with
+The quality gates run through
+[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), with
 the configs committed at the root; there is no `require-dev`, Docker or
-Makefile.
+Makefile. Install once the release that [ci.yml](.github/workflows/ci.yml) pins
+by version and SHA-256, then run:
 
 ```bash
 composer install     # the runtime dependencies, from composer.lock
@@ -324,7 +401,7 @@ composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 
 | Gate | Result |
 |---|---|
-| Tests | unit, integration and conformance suites; 100 % of lines covered |
+| Tests | unit, integration and conformance suites |
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
 | Mutation testing | MSI recorded in [QD-V480](docs/quality/QD-V480-COMPLIANCE.md) |
 | Instruction counts | the normalization lane within 1% of its baseline (§13.4) |
