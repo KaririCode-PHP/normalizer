@@ -65,13 +65,16 @@ Level 2 is the target. The controls above map to these tests:
 
 | Control | Test |
 |---|---|
-| Declared properties only, typed | `AttributeNormalizerTest` (`aCopyOfTheTargetTakesTheDeclaredValues`, `aValueThatDoesNotFitItsPropertyIsRefused`, `aChangeTheApplierRejectsIsRefusedWithItsCause`), `PropertyTypeTest` |
+| Declared properties only, typed | `AttributeNormalizerTest` (`aCopyOfTheTargetTakesTheDeclaredValues`, `aValueThatDoesNotFitItsPropertyIsRefused`, `aChangeTheApplierRejectsIsRefusedWithItsCause`), `PropertyTypeTest`, `KeyRulesTest::keysTheWhitelistDoesNotNameNeverPass` |
 | Only the application's classes are built | `ObjectRulesTest` (`mapsBuildTheClassThroughItsConstructor`, `onlyInstantiableClassesAreBuilt`, `uuidClassesNeedAStaticFromString`, `readingCasesNeedsAnEnum`) |
-| Unchanged when not convertible | `TypeRulesTest`, `ObjectRulesTest` (`otherValuesAreNotUuids`, `mapsThatDoNotFitTheConstructorAreLeftAsTheyAre`), `KeyRulesTest` (collisions) |
-| No private state, no cycles | `ObjectRulesTest` (`objectsBecomeTheirPublicInitializedProperties`, `aGraphWithACycleIsLeftAsItIs`) |
+| Unchanged when not convertible | `TypeRulesTest`, `ObjectRulesTest` (`otherValuesAreNotUuids`, `mapsThatDoNotFitTheConstructorAreLeftAsTheyAre`, `aDateWithANulByteIsLeftAsItIs`), `KeyRulesTest` (collisions) |
+| No private state, no cycles | `ObjectRulesTest` (`objectsBecomeTheirPublicInitializedProperties`, `privateAndProtectedStateIsNeverRead`, `aGraphWithACycleIsLeftAsItIs`) |
 | Messages without values | `ExceptionsTest` |
 | No static state | the conformance rule on static properties and variables |
 | No secrets committed | `kcode secret:scan` and its self-test |
+
+The tests that inject a fault or hostile input and expect a refusal form the
+group `fail-closed`: run them with `kcode test --group=fail-closed`.
 
 ## Supply Chain
 
@@ -83,7 +86,8 @@ Level 2 is the target. The controls above map to these tests:
   Composer home, with no path repository.
 - `composer security` validates the manifest and the lock, audits the
   runtime lock and the toolchain lock (`.kcode/composer.lock`) for
-  advisories, and scans the tree for secrets (`kcode secret:scan`).
+  advisories, scans the tree for secrets (`kcode secret:scan`) and runs the
+  fail-closed tests.
 - `composer sbom` writes a CycloneDX 1.5 document (`kcode sbom`); CI
   keeps it as a build artifact.
 - The toolchain is pinned in `devkit.php`; CI installs kcode 1.3.1 with

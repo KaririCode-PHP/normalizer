@@ -21,6 +21,7 @@ use KaririCode\Normalizer\Tests\Support\Level;
 use KaririCode\Normalizer\Tests\Support\Plan;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -218,6 +219,7 @@ final class NormalizerEngineTest extends TestCase
      */
     #[Test]
     #[DataProvider('invalidMaps')]
+    #[Group('fail-closed')]
     public function ruleMapsAreCheckedBeforeAnythingRuns(array $fieldRules, NormalizerCode $code, string $ending): void
     {
         $events = 0;
@@ -239,6 +241,7 @@ final class NormalizerEngineTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function theFieldIsNamedInADefinitionError(): void
     {
         $this->expectExceptionMessage('[NRM_3603] Invalid rule definition for field "user.age": the rules of a field are a list.');
@@ -253,5 +256,18 @@ final class NormalizerEngineTest extends TestCase
 
         self::assertSame([0 => '5', 1 => 6], $result->converted);
         self::assertSame(['0'], $result->changedFields());
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aRefusalNeverRepeatsTheValue(): void
+    {
+        try {
+            (new NormalizerEngine())->normalize(['password' => 's3cr3t'], ['password' => ['prefix_keys']]);
+            self::fail('The misconfiguration was accepted.');
+        } catch (InvalidRuleException $exception) {
+            self::assertStringContainsString('password', $exception->getMessage());
+            self::assertStringNotContainsString('s3cr3t', $exception->getMessage());
+        }
     }
 }

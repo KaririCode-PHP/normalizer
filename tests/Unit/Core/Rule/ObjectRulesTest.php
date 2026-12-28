@@ -130,6 +130,7 @@ final class ObjectRulesTest extends RuleTestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aMisconfiguredDateRuleIsRefusedWhateverTheValue(): void
     {
         $rule = new DateTimeRule();
@@ -176,6 +177,7 @@ final class ObjectRulesTest extends RuleTestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function readingCasesNeedsAnEnum(): void
     {
         $rule = new EnumRule();
@@ -243,6 +245,7 @@ final class ObjectRulesTest extends RuleTestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aGraphWithACycleIsLeftAsItIs(): void
     {
         $rule = new ObjectToArrayRule();
@@ -277,6 +280,7 @@ final class ObjectRulesTest extends RuleTestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function mapsThatDoNotFitTheConstructorAreLeftAsTheyAre(): void
     {
         $rule = new ObjectToArrayRule();
@@ -290,6 +294,7 @@ final class ObjectRulesTest extends RuleTestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aConstructorThatRefusesAValueIsHeard(): void
     {
         $strict = new class (1) {
@@ -306,6 +311,7 @@ final class ObjectRulesTest extends RuleTestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function onlyInstantiableClassesAreBuilt(): void
     {
         $rule = new ObjectToArrayRule();
@@ -361,6 +367,7 @@ final class ObjectRulesTest extends RuleTestCase
 
     #[Test]
     #[DataProvider('notUuids')]
+    #[Group('fail-closed')]
     public function otherValuesAreNotUuids(mixed $value): void
     {
         self::assertNormalizes($value, new UuidRule(), $value);
@@ -385,6 +392,7 @@ final class ObjectRulesTest extends RuleTestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function uuidClassesNeedAStaticFromString(): void
     {
         foreach ([stdClass::class, Address::class, 'Missing\\Uuid'] as $class) {
@@ -399,5 +407,25 @@ final class ObjectRulesTest extends RuleTestCase
         foreach (["\0", "28/11/2026\0", "\x0028/11/2026"] as $hostile) {
             self::assertDenormalizes($hostile, new DateTimeRule(), $hostile, ['format' => 'd/m/Y']);
         }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function privateAndProtectedStateIsNeverRead(): void
+    {
+        $account = new class {
+            public string $name = 'Ana';
+
+            protected string $role = 'admin';
+
+            private string $token = 's3cr3t';
+
+            public function token(): string
+            {
+                return $this->token;
+            }
+        };
+
+        self::assertNormalizes(['name' => 'Ana'], new ObjectToArrayRule(), $account);
     }
 }

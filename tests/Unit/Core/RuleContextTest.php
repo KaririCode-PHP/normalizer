@@ -88,6 +88,7 @@ final class RuleContextTest extends TestCase
      */
     #[Test]
     #[DataProvider('refusals')]
+    #[Group('fail-closed')]
     public function wrongParametersAreTheApplicationsMistake(Closure $read, NormalizerCode $code, string $ending): void
     {
         $context = new RuleContext(field: 'age', parameters: ['int' => 3, 'text' => 'x', 'null' => null]);

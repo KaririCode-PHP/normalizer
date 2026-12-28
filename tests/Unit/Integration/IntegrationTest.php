@@ -23,6 +23,7 @@ use KaririCode\Normalizer\Tests\Support\ReflectionApplier;
 use KaririCode\Normalizer\Tests\Support\ReflectionInspector;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -58,6 +59,7 @@ final class IntegrationTest extends TestCase
 
     #[Test]
     #[DataProvider('notArrays')]
+    #[Group('fail-closed')]
     public function theProcessorsTakeArraysOnly(mixed $input, string $type): void
     {
         foreach ([new NormalizationProcessor(new NormalizerEngine(), []), new DenormalizationProcessor(new NormalizerEngine(), [])] as $processor) {
@@ -124,6 +126,7 @@ final class IntegrationTest extends TestCase
 
     #[Test]
     #[DataProvider('wrongBindings')]
+    #[Group('fail-closed')]
     public function aWrongBindingIsTheApplicationsMistake(string $id, mixed $service, string $requested): void
     {
         $container = new MemoryContainer();
