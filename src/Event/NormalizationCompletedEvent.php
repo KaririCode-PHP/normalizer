@@ -25,11 +25,21 @@ use KaririCode\Normalizer\Core\Result\NormalizationResult;
  *
  * Example:
  *
- *     $observer = static function (object $event) use ($metrics): void {
- *         if ($event instanceof NormalizationCompletedEvent) {
- *             $metrics->observe('normalization_ms', $event->durationMs);
- *         }
- *     };
+ * ```php
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ * use KaririCode\Normalizer\Event\NormalizationCompletedEvent;
+ *
+ * $changes = 0;
+ * $engine = new NormalizerEngine(observer: static function (object $event) use (&$changes): void {
+ *     if ($event instanceof NormalizationCompletedEvent) {
+ *         $changes = count($event->result->changes);   // count, do not log the values
+ *     }
+ * });
+ *
+ * $engine->normalize(['quantity' => 3], ['quantity' => ['int_to_string']]);
+ *
+ * assert($changes === 1);
+ * ```
  *
  * References: ADR-006; ARFA 1.3 P5.
  *

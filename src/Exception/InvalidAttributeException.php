@@ -24,7 +24,52 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     throw InvalidAttributeException::undeclared(Report::class);
+ * ```php
+ * use KaririCode\Contract\Inspection\PropertyAttributeHandler;
+ * use KaririCode\Contract\Inspection\PropertyChangeApplier;
+ * use KaririCode\Contract\Inspection\PropertyInspector;
+ * use KaririCode\Normalizer\Core\AttributeNormalizer;
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ * use KaririCode\Normalizer\Exception\InvalidAttributeException;
+ * use KaririCode\Normalizer\Exception\NormalizerCode;
+ *
+ * $inspector = new class implements PropertyInspector {
+ *     public function inspect(object $object, string $attributeClass, PropertyAttributeHandler $handler): void
+ *     {
+ *         foreach (new ReflectionObject($object)->getProperties() as $property) {
+ *             foreach ($property->getAttributes($attributeClass) as $attribute) {
+ *                 $value = $property->getValue($object);
+ *                 $handler->handleAttribute($property->getName(), $attribute->newInstance(), $value);
+ *             }
+ *         }
+ *     }
+ * };
+ *
+ * $applier = new class implements PropertyChangeApplier {
+ *     public function applyChanges(object $object, array $changes): object
+ *     {
+ *         $copy = clone $object;
+ *         foreach ($changes as $property => $value) {
+ *             $copy->$property = $value;
+ *         }
+ *
+ *         return $copy;
+ *     }
+ * };
+ *
+ * $forgotten = new class {
+ *     public string $email = 'ana@example.com';   // no #[Normalize]
+ * };
+ *
+ * try {
+ *     new AttributeNormalizer(new NormalizerEngine(), $inspector, $applier)->normalize($forgotten);
+ * } catch (InvalidAttributeException $e) {
+ *     $refused = $e->errorCode;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused === NormalizerCode::InvalidAttribute);
+ * ```
  *
  * References: ADR-003; ADR-004.
  *

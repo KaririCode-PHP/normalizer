@@ -42,8 +42,18 @@ use KaririCode\Normalizer\Core\Rule\Type\NullToDefaultRule;
  *
  * Example:
  *
- *     $registry = InMemoryRuleRegistry::withDefaults();
- *     $registry->register('money', new MoneyRule());
+ * ```php
+ * use KaririCode\Normalizer\Core\InMemoryRuleRegistry;
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ *
+ * $registry = InMemoryRuleRegistry::withDefaults();
+ * $registry->register('number_to_text', $registry->resolve('int_to_string'));
+ *
+ * $engine = new NormalizerEngine($registry);
+ * $result = $engine->normalize(['number' => 4211], ['number' => ['number_to_text']]);
+ *
+ * assert($result->get('number') === '4211');
+ * ```
  *
  * References: ADR-001; SPEC-002.
  *

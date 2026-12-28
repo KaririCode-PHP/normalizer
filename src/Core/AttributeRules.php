@@ -33,10 +33,20 @@ use ReflectionClass;
  *
  * Example:
  *
- *     $rules = new AttributeRules();
- *     $inspector->inspect(object: $dto, attributeClass: Normalize::class, handler: $rules);
- *     $engine->normalize($rules->values(), $rules->fieldRules());
- *     $engine->denormalize($data, AttributeRules::of(new Report())->fieldRules());
+ * ```php
+ * use KaririCode\Normalizer\Attribute\Normalize;
+ * use KaririCode\Normalizer\Core\AttributeRules;
+ *
+ * $customer = new class {
+ *     #[Normalize('uuid')]
+ *     public string $id;
+ * };
+ *
+ * $rules = AttributeRules::of($customer);
+ *
+ * assert($rules->declared());
+ * assert($rules->fieldRules() === ['id' => ['uuid']]);
+ * ```
  *
  * References: kariricode/contract ADR-007 (Inspection); ADR-003.
  *

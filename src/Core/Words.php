@@ -25,7 +25,12 @@ namespace KaririCode\Normalizer\Core;
  *
  * Example:
  *
- *     Words::of('getHTTPResponse code'); // ['get', 'HTTP', 'Response', 'code']
+ * ```php
+ * use KaririCode\Normalizer\Core\Words;
+ *
+ * assert(Words::of('getHTTPResponse code') === ['get', 'HTTP', 'Response', 'code']);
+ * assert(Words::capitalize('order') === 'Order');
+ * ```
  *
  * References: Unicode general categories; ADR-005; SPEC-002 §1.
  *

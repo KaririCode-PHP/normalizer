@@ -28,7 +28,17 @@ use KaririCode\Normalizer\Exception\UnsupportedInputException;
  *
  * Example:
  *
- *     new Pipeline([new DeserializationProcessor($serializer, 'json'), new DenormalizationProcessor($engine, ['createdAt' => ['datetime']])]);
+ * ```php
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ * use KaririCode\Normalizer\Integration\DenormalizationProcessor;
+ *
+ * $step = new DenormalizationProcessor(new NormalizerEngine(), ['paidAt' => ['datetime']]);
+ *
+ * $order = $step->process(['paidAt' => '2026-03-10T14:30:00.000000+00:00']);
+ *
+ * assert($order['paidAt'] instanceof DateTimeImmutable);
+ * assert($order['paidAt']->format('d/m/Y H:i') === '10/03/2026 14:30');
+ * ```
  *
  * References: kariricode/contract Processor; ADR-006.
  *

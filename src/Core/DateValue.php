@@ -32,7 +32,14 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *
  * Example:
  *
- *     DateValue::parse('31/02/2026', 'd/m/Y', new DateTimeZone('UTC')); // null
+ * ```php
+ * use KaririCode\Normalizer\Core\DateValue;
+ *
+ * $utc = new DateTimeZone('UTC');
+ *
+ * assert(DateValue::parse('28/02/2026', 'd/m/Y', $utc)?->format('Y-m-d H:i') === '2026-02-28 00:00');
+ * assert(DateValue::parse('31/02/2026', 'd/m/Y', $utc) === null);
+ * ```
  *
  * References: PHP manual, DateTimeImmutable::createFromFormat(); ADR-008; SPEC-002 §1.
  *

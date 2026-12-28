@@ -23,9 +23,15 @@ namespace KaririCode\Normalizer\Core\Result;
  *
  * Example:
  *
- *     $change->field;    // 'createdAt'
- *     $change->ruleName; // 'object.datetime'
- *     $change->after;    // '2026-11-28T10:30:00.000000+00:00'
+ * ```php
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ *
+ * $result = new NormalizerEngine()->normalize(['quantity' => 3], ['quantity' => ['int_to_string']]);
+ * $change = $result->changesFor('quantity')[0];
+ *
+ * assert($change->ruleName === 'type.int_to_string');
+ * assert($change->before === 3 && $change->after === '3');
+ * ```
  *
  * References: ADR-002; SPEC-001 §6.
  *

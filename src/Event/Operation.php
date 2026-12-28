@@ -21,7 +21,23 @@ namespace KaririCode\Normalizer\Event;
  *
  * Example:
  *
- *     if ($event->operation === Operation::Denormalize) { $metrics->increment('denormalizations'); }
+ * ```php
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ * use KaririCode\Normalizer\Event\NormalizationCompletedEvent;
+ * use KaririCode\Normalizer\Event\Operation;
+ *
+ * $seen = [];
+ * $engine = new NormalizerEngine(observer: static function (object $event) use (&$seen): void {
+ *     if ($event instanceof NormalizationCompletedEvent) {
+ *         $seen[] = $event->operation;
+ *     }
+ * });
+ *
+ * $engine->normalize([], []);
+ * $engine->denormalize([], []);
+ *
+ * assert($seen === [Operation::Normalize, Operation::Denormalize]);
+ * ```
  *
  * References: ADR-006; ARFA 1.3 P5 and E-003 (pure: nothing reads a backing value).
  *

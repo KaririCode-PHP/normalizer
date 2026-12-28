@@ -23,8 +23,33 @@ namespace KaririCode\Normalizer\Contract;
  *
  * Example:
  *
- *     $format = $context->stringParameter('format', 'Y-m-d');
- *     $deep = $context->boolParameter('deep', true);
+ * ```php
+ * use KaririCode\Normalizer\Contract\NormalizationContext;
+ * use KaririCode\Normalizer\Contract\NormalizationRule;
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ *
+ * $money = new class implements NormalizationRule {
+ *     public function normalize(mixed $value, NormalizationContext $context): mixed
+ *     {
+ *         return $context->stringParameter('currency', 'BRL') . ' ' . $value;
+ *     }
+ *
+ *     public function denormalize(mixed $value, NormalizationContext $context): mixed
+ *     {
+ *         return $value;
+ *     }
+ *
+ *     public function name(): string
+ *     {
+ *         return 'custom.money';
+ *     }
+ * };
+ *
+ * $map = ['total' => [[$money, ['currency' => 'USD']]]];
+ * $result = new NormalizerEngine()->normalize(['total' => '19.90'], $map);
+ *
+ * assert($result->get('total') === 'USD 19.90');
+ * ```
  *
  * References: ADR-001; SPEC-001 §4.
  *

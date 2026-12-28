@@ -21,7 +21,21 @@ namespace KaririCode\Normalizer\Event;
  *
  * Example:
  *
- *     $engine = new NormalizerEngine(observer: static fn (object $event) => $dispatcher->dispatch($event));
+ * ```php
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ * use KaririCode\Normalizer\Event\NormalizationStartedEvent;
+ *
+ * $announced = [];
+ * $engine = new NormalizerEngine(observer: static function (object $event) use (&$announced): void {
+ *     if ($event instanceof NormalizationStartedEvent) {
+ *         $announced = $event->fields;
+ *     }
+ * });
+ *
+ * $engine->normalize(['quantity' => 3], ['quantity' => ['int_to_string']]);
+ *
+ * assert($announced === ['quantity']);
+ * ```
  *
  * References: ADR-006; ARFA 1.3 P5.
  *

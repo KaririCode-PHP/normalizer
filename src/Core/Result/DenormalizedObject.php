@@ -23,9 +23,49 @@ namespace KaririCode\Normalizer\Core\Result;
  *
  * Example:
  *
- *     $denormalized = $normalizer->denormalize(data: $payload, target: new Report());
- *     $report = $denormalized->object;           // a new Report with a DateTimeImmutable and an enum case
- *     $denormalized->result->changedFields();    // ['createdAt', 'status']
+ * ```php
+ * use KaririCode\Contract\Inspection\PropertyAttributeHandler;
+ * use KaririCode\Contract\Inspection\PropertyChangeApplier;
+ * use KaririCode\Contract\Inspection\PropertyInspector;
+ * use KaririCode\Normalizer\Attribute\Normalize;
+ * use KaririCode\Normalizer\Core\AttributeNormalizer;
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ *
+ * $inspector = new class implements PropertyInspector {
+ *     public function inspect(object $object, string $attributeClass, PropertyAttributeHandler $handler): void
+ *     {
+ *         foreach (new ReflectionObject($object)->getProperties() as $property) {
+ *             foreach ($property->getAttributes($attributeClass) as $attribute) {
+ *                 $value = $property->getValue($object);
+ *                 $handler->handleAttribute($property->getName(), $attribute->newInstance(), $value);
+ *             }
+ *         }
+ *     }
+ * };
+ *
+ * $applier = new class implements PropertyChangeApplier {
+ *     public function applyChanges(object $object, array $changes): object
+ *     {
+ *         $copy = clone $object;
+ *         foreach ($changes as $property => $value) {
+ *             $copy->$property = $value;
+ *         }
+ *
+ *         return $copy;
+ *     }
+ * };
+ *
+ * $order = new class {
+ *     #[Normalize('int_to_string')]
+ *     public int $quantity = 0;
+ * };
+ *
+ * $normalizer = new AttributeNormalizer(new NormalizerEngine(), $inspector, $applier);
+ * $denormalized = $normalizer->denormalize(['quantity' => '3'], $order);
+ *
+ * assert($denormalized->object->quantity === 3 && $order->quantity === 0);
+ * assert($denormalized->result->changedFields() === ['quantity']);
+ * ```
  *
  * References: ADR-003.
  *

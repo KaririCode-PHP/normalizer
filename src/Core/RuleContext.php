@@ -26,8 +26,17 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *
  * Example:
  *
- *     $context = (new RuleContext(data: ['paid' => true]))->withField('paid')->withParameters(['true_value' => 'yes']);
- *     $context->stringParameter('true_value'); // 'yes'
+ * ```php
+ * use KaririCode\Normalizer\Core\RuleContext;
+ *
+ * $context = new RuleContext(data: ['paid' => true])
+ *     ->withField('paid')
+ *     ->withParameters(['true_value' => 'yes']);
+ *
+ * assert($context->field === 'paid');
+ * assert($context->stringParameter('true_value') === 'yes');
+ * assert($context->stringParameter('false_value', 'no') === 'no');
+ * ```
  *
  * References: ADR-001; SPEC-001 §4.
  *

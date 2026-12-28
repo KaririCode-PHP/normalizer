@@ -25,9 +25,18 @@ use KaririCode\Normalizer\Core\DataPath;
  *
  * Example:
  *
- *     $result = $engine->normalize(['meta' => ['c' => 1, 'a' => null, 'b' => 2]], ['meta' => ['compact', 'sort_keys']]);
- *     $result->get('meta');        // ['b' => 2, 'c' => 1]
- *     $result->changesFor('meta'); // compact, then sort_keys
+ * ```php
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ *
+ * $result = new NormalizerEngine()->normalize(
+ *     ['meta' => ['coupon' => 'OFF10', 'note' => null, 'channel' => 'web']],
+ *     ['meta' => ['compact', 'sort_keys']],
+ * );
+ *
+ * assert($result->get('meta') === ['channel' => 'web', 'coupon' => 'OFF10']);
+ * assert($result->wasChanged());
+ * assert($result->changeCount() === 2);
+ * ```
  *
  * References: ADR-002; SPEC-001 §6.
  *
