@@ -14,6 +14,7 @@ use KaririCode\Normalizer\Core\Rule\Format\PrefixKeysRule;
 use KaririCode\Normalizer\Core\Rule\Format\SnakeCaseKeysRule;
 use KaririCode\Normalizer\Tests\Support\RuleTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
 // ── Unit: KeyRulesTest ───────────────────────────────────────────────
@@ -83,6 +84,7 @@ final class KeyRulesTest extends RuleTestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function thePrefixIsANonEmptyString(): void
     {
         $rule = new PrefixKeysRule();
@@ -137,5 +139,27 @@ final class KeyRulesTest extends RuleTestCase
         self::assertRefused($rule, [], NormalizerCode::MissingRuleParameter, 'needs the parameter "defaults".');
         self::assertRefused($rule, ['defaults' => 'x'], NormalizerCode::InvalidRuleParameter, 'must be an array, string given.', denormalize: true);
         self::assertSame('filter.default_values', $rule->name());
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function keysTheWhitelistDoesNotNameNeverPass(): void
+    {
+        $hostile = ['is_admin' => true, 'password' => 'p', 0 => 'x'];
+
+        self::assertDenormalizes([], new WhitelistKeysRule(), $hostile, ['keys' => ['name']]);
+        self::assertNormalizes([], new WhitelistKeysRule(), $hostile, ['keys' => ['name']]);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function keysThatWouldCollideLeaveTheArrayAsItIs(): void
+    {
+        $collision = ['userName' => 1, 'user_name' => 2];
+
+        self::assertNormalizes($collision, new SnakeCaseKeysRule(), $collision);
+        self::assertDenormalizes($collision, new SnakeCaseKeysRule(), $collision);
+        self::assertNormalizes($collision, new CamelCaseKeysRule(), $collision);
+        self::assertDenormalizes(['id' => 1, 'user_id' => 2], new PrefixKeysRule(), ['id' => 1, 'user_id' => 2], ['prefix' => 'user_']);
     }
 }

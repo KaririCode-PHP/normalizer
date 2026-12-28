@@ -25,7 +25,9 @@ use KaririCode\Normalizer\Core\Result\NormalizationResult;
  * the field's rules in order (each rule receives the previous one's
  * output) and writes the result back at the same path of a copy.
  * denormalize() runs the same map backwards — each rule's inverse, last
- * rule first — so normalize and denormalize with one map undo each other.
+ * rule first — so one map serves both directions. A rule without an
+ * inverse (sorting, dropping entries) leaves the value as it is on the
+ * way back.
  * Fields the input does not have are left out, so neither direction adds
  * keys. With tracking on, every change a rule made is recorded. The
  * observer receives a NormalizationStartedEvent and a
@@ -42,10 +44,22 @@ use KaririCode\Normalizer\Core\Result\NormalizationResult;
  *
  * Example:
  *
- *     $engine = new NormalizerEngine();
- *     $map = ['createdAt' => ['datetime'], 'status' => [['enum', ['enum_class' => Status::class]]]];
- *     $plain = $engine->normalize(['createdAt' => $date, 'status' => Status::Active], $map)->converted;
- *     $typed = $engine->denormalize($plain, $map)->converted; // the date and the case again
+ * ```php
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ *
+ * enum OrderStatus: string
+ * {
+ *     case Paid = 'paid';
+ * }
+ *
+ * $engine = new NormalizerEngine();
+ * $map = ['status' => [['enum', ['enum_class' => OrderStatus::class]]]];
+ *
+ * $plain = $engine->normalize(['status' => OrderStatus::Paid], $map)->converted;
+ *
+ * assert($plain === ['status' => 'paid']);
+ * assert($engine->denormalize($plain, $map)->get('status') === OrderStatus::Paid);
+ * ```
  *
  * References: ADR-001; ADR-002; ADR-006; SPEC-001.
  *

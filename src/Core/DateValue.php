@@ -17,8 +17,8 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
 /**
  * Reads a date written in a DateTime format, strictly: fields the format
  * does not name are zero instead of the current time, a date PHP would
- * otherwise move (31/02, hour 25) or one followed by other characters
- * is not a date, and the date is read in the given time zone unless it
+ * otherwise move (31/02, hour 25), one followed by other characters or
+ * text with a NUL byte is not a date, and the date is read in the given time zone unless it
  * names its own. It also reads the 'timezone' parameter (UTC unless set)
  * as a DateTimeZone.
  *
@@ -32,7 +32,14 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *
  * Example:
  *
- *     DateValue::parse('31/02/2026', 'd/m/Y', new DateTimeZone('UTC')); // null
+ * ```php
+ * use KaririCode\Normalizer\Core\DateValue;
+ *
+ * $utc = new DateTimeZone('UTC');
+ *
+ * assert(DateValue::parse('28/02/2026', 'd/m/Y', $utc)?->format('Y-m-d H:i') === '2026-02-28 00:00');
+ * assert(DateValue::parse('31/02/2026', 'd/m/Y', $utc) === null);
+ * ```
  *
  * References: PHP manual, DateTimeImmutable::createFromFormat(); ADR-008; SPEC-002 §1.
  *
@@ -42,6 +49,11 @@ final class DateValue
 {
     public static function parse(string $value, string $format, DateTimeZone $zone): ?DateTimeImmutable
     {
+        // PHP throws ValueError for a NUL byte instead of reporting a parse error.
+        if (str_contains($value, "\0")) {
+            return null;
+        }
+
         $date = DateTimeImmutable::createFromFormat(format: '!' . $format, datetime: $value, timezone: $zone);
 
         return $date !== false && DateTimeImmutable::getLastErrors() === false ? $date : null;
@@ -52,7 +64,8 @@ final class DateValue
         $timezone = $context->stringParameter('timezone', 'UTC');
 
         try {
-            if ($timezone !== '') {
+            // PHP throws ValueError, not an Exception, for a NUL byte.
+            if ($timezone !== '' && !str_contains($timezone, "\0")) {
                 return new DateTimeZone($timezone);
             }
         } catch (Exception) {

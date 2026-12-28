@@ -12,6 +12,7 @@ use KaririCode\Normalizer\Core\Rule\Type\NullToDefaultRule;
 use KaririCode\Normalizer\Tests\Support\RuleTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
 // ── Unit: TypeRulesTest ──────────────────────────────────────────────
@@ -116,6 +117,7 @@ final class TypeRulesTest extends RuleTestCase
 
     #[Test]
     #[DataProvider('notDecimalIntegers')]
+    #[Group('fail-closed')]
     public function onlyTheDecimalFormOfAnIntReadsBack(mixed $value): void
     {
         $rule = new IntToStringRule();
@@ -234,6 +236,7 @@ final class TypeRulesTest extends RuleTestCase
 
     #[Test]
     #[DataProvider('notDecimals')]
+    #[Group('fail-closed')]
     public function otherStringsAreNotFloats(mixed $value): void
     {
         self::assertDenormalizes($value, new FloatToStringRule(), $value);

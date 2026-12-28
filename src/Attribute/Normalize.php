@@ -28,11 +28,21 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *
  * Example:
  *
- *     #[Normalize('cpf_to_digits')]
- *     public string $cpf;
+ * ```php
+ * use KaririCode\Normalizer\Attribute\Normalize;
+ * use KaririCode\Normalizer\Core\AttributeRules;
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
  *
- *     #[Normalize(['mask', ['keep_start' => 0, 'keep_end' => 4]])]
- *     public string $card;
+ * $order = new class {
+ *     #[Normalize('int_to_string')]
+ *     public int $number = 4211;
+ * };
+ *
+ * $rules = AttributeRules::of($order)->fieldRules();   // what AttributeNormalizer reads
+ * $result = new NormalizerEngine()->normalize(['number' => $order->number], $rules);
+ *
+ * assert($result->get('number') === '4211');
+ * ```
  *
  * References: ADR-003; SPEC-001 §7.
  *

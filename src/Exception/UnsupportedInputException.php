@@ -25,7 +25,22 @@ use KaririCode\Exception\ValidationException as ValidationBase;
  *
  * Example:
  *
- *     throw UnsupportedInputException::notAnArray(get_debug_type($input));
+ * ```php
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ * use KaririCode\Normalizer\Exception\UnsupportedInputException;
+ * use KaririCode\Normalizer\Integration\NormalizationProcessor;
+ *
+ * $step = new NormalizationProcessor(new NormalizerEngine(), ['quantity' => ['int_to_string']]);
+ *
+ * try {
+ *     $step->process('{"quantity": 3}');   // decode it in an earlier step
+ * } catch (UnsupportedInputException $e) {
+ *     $type = $e->givenType;
+ * }
+ *
+ * assert(isset($type));
+ * assert($type === 'string');
+ * ```
  *
  * References: ADR-004; kariricode/contract Processor.
  *

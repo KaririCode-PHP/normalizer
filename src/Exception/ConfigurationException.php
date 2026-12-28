@@ -24,7 +24,44 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     throw ConfigurationException::invalidBinding(PropertyInspector::class, 'array');
+ * ```php
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Contract\Inspection\PropertyInspector;
+ * use KaririCode\Normalizer\Core\AttributeNormalizer;
+ * use KaririCode\Normalizer\Exception\ConfigurationException;
+ * use KaririCode\Normalizer\Provider\NormalizerServiceProvider;
+ *
+ * $container = new class implements BindableContainer {
+ *     private array $factories = [];
+ *
+ *     public function get(string $id): mixed
+ *     {
+ *         return isset($this->factories[$id]) ? $this->factories[$id]() : [];   // wrong on purpose
+ *     }
+ *
+ *     public function has(string $id): bool
+ *     {
+ *         return true;
+ *     }
+ *
+ *     public function bind(string $abstract, callable|string|null $concrete, bool $singleton = false): void
+ *     {
+ *         $this->factories[$abstract] = $concrete;
+ *     }
+ *
+ *     public function instance(string $abstract, mixed $value): void {}
+ * };
+ * new NormalizerServiceProvider()->register($container);
+ *
+ * try {
+ *     $container->get(AttributeNormalizer::class);
+ * } catch (ConfigurationException $e) {
+ *     $service = $e->serviceId;
+ * }
+ *
+ * assert(isset($service));
+ * assert($service === PropertyInspector::class);
+ * ```
  *
  * References: ADR-004; ADR-006.
  *

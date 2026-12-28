@@ -29,7 +29,14 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     $error->errorCode === NormalizerCode::UnknownRuleAlias; // [NRM_3602]
+ * ```php
+ * use KaririCode\Normalizer\Exception\NormalizerCode;
+ *
+ * $code = NormalizerCode::UnknownRuleAlias;
+ *
+ * assert($code->value === 3602);
+ * assert(NormalizerCode::prefix() === 'NRM');
+ * ```
  *
  * References: ADR-004; kariricode/exception CODE-BLOCKS.md.
  *

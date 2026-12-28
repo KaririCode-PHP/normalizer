@@ -21,7 +21,17 @@ namespace KaririCode\Normalizer\Configuration;
  *
  * Example:
  *
- *     new NormalizerEngine(configuration: new NormalizerConfiguration(trackChanges: false));
+ * ```php
+ * use KaririCode\Normalizer\Configuration\NormalizerConfiguration;
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ *
+ * $engine = new NormalizerEngine(configuration: new NormalizerConfiguration(trackChanges: false));
+ *
+ * $result = $engine->normalize(['quantity' => 3], ['quantity' => ['int_to_string']]);
+ *
+ * assert($result->get('quantity') === '3');
+ * assert($result->changeCount() === 0);
+ * ```
  *
  * References: ADR-002; SPEC-001 §8.
  *

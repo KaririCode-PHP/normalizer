@@ -15,6 +15,7 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
 use KaririCode\Normalizer\Exception\NormalizerCode;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -87,6 +88,7 @@ final class RuleContextTest extends TestCase
      */
     #[Test]
     #[DataProvider('refusals')]
+    #[Group('fail-closed')]
     public function wrongParametersAreTheApplicationsMistake(Closure $read, NormalizerCode $code, string $ending): void
     {
         $context = new RuleContext(field: 'age', parameters: ['int' => 3, 'text' => 'x', 'null' => null]);
@@ -262,5 +264,25 @@ final class RuleContextTest extends TestCase
                 self::assertStringEndsWith($ending, $exception->getMessage());
             }
         }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function textWithANulByteIsNotADate(): void
+    {
+        $utc = new DateTimeZone('UTC');
+
+        self::assertNull(DateValue::parse(value: "\0", format: 'd/m/Y', zone: $utc));
+        self::assertNull(DateValue::parse(value: "28/11/2026\0", format: 'd/m/Y', zone: $utc));
+        self::assertNull(DateValue::parse(value: "28/11/2026\0", format: 'd/m/Y+', zone: $utc));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aTimeZoneWithANulByteIsRefused(): void
+    {
+        $this->expectExceptionObject(InvalidRuleException::timezoneInvalid('d'));
+
+        DateValue::zone(new RuleContext(field: 'd', parameters: ['timezone' => "UTC\0"]));
     }
 }

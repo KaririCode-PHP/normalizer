@@ -26,7 +26,7 @@ use ReflectionProperty;
  * properties may be uninitialized), runs their rules backwards over an
  * array and writes the values into a copy of the target through a
  * PropertyChangeApplier, so readonly DTOs work (kariricode/property-
- * inspector 3 implements both ports). Only declared properties are read
+ * inspector implements both ports). Only declared properties are read
  * or written: other keys of the data are ignored, so data cannot set a
  * property nobody declared.
  *
@@ -44,9 +44,51 @@ use ReflectionProperty;
  *
  * Example:
  *
- *     $normalizer = new AttributeNormalizer(new NormalizerEngine(), new ReflectionPropertyInspector(), new ReflectionChangeApplier());
- *     $plain = $normalizer->normalize($report)->converted;                 // dates as text, enums as values
- *     $report = $normalizer->denormalize(data: $plain, target: new Report())->object;
+ * ```php
+ * use KaririCode\Contract\Inspection\PropertyAttributeHandler;
+ * use KaririCode\Contract\Inspection\PropertyChangeApplier;
+ * use KaririCode\Contract\Inspection\PropertyInspector;
+ * use KaririCode\Normalizer\Attribute\Normalize;
+ * use KaririCode\Normalizer\Core\AttributeNormalizer;
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ *
+ * $inspector = new class implements PropertyInspector {
+ *     public function inspect(object $object, string $attributeClass, PropertyAttributeHandler $handler): void
+ *     {
+ *         foreach (new ReflectionObject($object)->getProperties() as $property) {
+ *             foreach ($property->getAttributes($attributeClass) as $attribute) {
+ *                 $value = $property->getValue($object);
+ *                 $handler->handleAttribute($property->getName(), $attribute->newInstance(), $value);
+ *             }
+ *         }
+ *     }
+ * };
+ *
+ * $applier = new class implements PropertyChangeApplier {
+ *     public function applyChanges(object $object, array $changes): object
+ *     {
+ *         $copy = clone $object;
+ *         foreach ($changes as $property => $value) {
+ *             $copy->$property = $value;
+ *         }
+ *
+ *         return $copy;
+ *     }
+ * };
+ *
+ * $order = new class {
+ *     #[Normalize('datetime')]
+ *     public ?DateTimeImmutable $paidAt = null;
+ * };
+ * $order->paidAt = new DateTimeImmutable('2026-03-10 14:30:00+00:00');
+ *
+ * $normalizer = new AttributeNormalizer(new NormalizerEngine(), $inspector, $applier);
+ * $plain = $normalizer->normalize($order)->converted;
+ * $restored = $normalizer->denormalize($plain, $order)->object;
+ *
+ * assert($plain === ['paidAt' => '2026-03-10T14:30:00.000000+00:00']);
+ * assert($restored->paidAt == $order->paidAt);
+ * ```
  *
  * References: kariricode/property-inspector ADR-006 and ADR-008; ADR-003.
  *

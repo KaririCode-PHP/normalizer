@@ -27,7 +27,19 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     throw InvalidRuleException::unknownAlias('snake_cse');
+ * ```php
+ * use KaririCode\Normalizer\Core\InMemoryRuleRegistry;
+ * use KaririCode\Normalizer\Exception\InvalidRuleException;
+ *
+ * try {
+ *     InMemoryRuleRegistry::withDefaults()->resolve('snake_cse');
+ * } catch (InvalidRuleException $e) {
+ *     $alias = $e->alias;
+ * }
+ *
+ * assert(isset($alias));
+ * assert($alias === 'snake_cse');
+ * ```
  *
  * References: ADR-004; SPEC-001 §5.
  *

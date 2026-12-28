@@ -6,6 +6,46 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-28
+
+### Security
+
+- Reading a date back with `datetime` leaves text with a NUL byte (`\u0000` in JSON)
+  unchanged. PHP's `ValueError` used to reach the caller and end the request.
+- A NUL byte in a `timezone` parameter throws `InvalidRuleException` (NRM_3605), as any
+  other unknown time zone does.
+
+### Changed
+
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+- The tests that check a refusal form the group `fail-closed`, which
+  `composer security` now runs.
+- The development tools measure cognitive complexity with DevKit's own rule, in place of
+  an abandoned extension. Applications are not affected.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
+### Documentation
+
+- The README now opens with what the library is for, its use cases and its
+  feature families (Specification 4.11.0 §17.2, E-101). It no longer says that
+  parameter values are checked before the data is read, and *Limits* covers
+  misspelled parameter names, rules without an inverse, rules on a field and on
+  a field inside it, and lists of records.
+
+## [4.2.1] - 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
+
 ## [4.2.0] - 2026-12-18
 
 ### Added

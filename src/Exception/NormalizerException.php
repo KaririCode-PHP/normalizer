@@ -24,11 +24,20 @@ use Throwable;
  *
  * Example:
  *
- *     try {
- *         $engine->normalize($data, $rules);
- *     } catch (NormalizerException $e) {
- *         $code = $e->errorCode; // a NormalizerCode case
- *     }
+ * ```php
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ * use KaririCode\Normalizer\Exception\NormalizerCode;
+ * use KaririCode\Normalizer\Exception\NormalizerException;
+ *
+ * try {
+ *     new NormalizerEngine()->normalize([], ['total' => ['unknown']]);
+ * } catch (NormalizerException $e) {
+ *     $code = $e->errorCode;   // one catch covers every exception of the package
+ * }
+ *
+ * assert(isset($code));
+ * assert($code === NormalizerCode::UnknownRuleAlias);
+ * ```
  *
  * References: ADR-004.
  *

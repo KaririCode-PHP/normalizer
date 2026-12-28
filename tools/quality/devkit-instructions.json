@@ -3,11 +3,11 @@
     "php_version": "8.4.28",
     "lanes": {
         "normalizer-normalize/jit": {
-            "instructions": 146555414,
+            "instructions": 147591409,
             "ratio": null
         },
         "normalizer-normalize/opcache": {
-            "instructions": 176778582,
+            "instructions": 179333579,
             "ratio": null
         }
     }

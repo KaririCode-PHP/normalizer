@@ -21,8 +21,14 @@ namespace KaririCode\Normalizer\Contract;
  *
  * Example:
  *
- *     $registry->register('money', new MoneyRule());
- *     $rule = $registry->resolve('money');
+ * ```php
+ * use KaririCode\Normalizer\Core\InMemoryRuleRegistry;
+ *
+ * $registry = InMemoryRuleRegistry::withDefaults();   // the shipped RuleRegistry
+ *
+ * assert($registry->has('snake_case_keys'));
+ * assert($registry->resolve('datetime')->name() === 'object.datetime');
+ * ```
  *
  * References: ADR-001; SPEC-002.
  *

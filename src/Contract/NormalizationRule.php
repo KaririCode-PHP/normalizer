@@ -29,23 +29,34 @@ namespace KaririCode\Normalizer\Contract;
  *
  * Example:
  *
- *     final readonly class CentsRule implements NormalizationRule
+ * ```php
+ * use KaririCode\Normalizer\Contract\NormalizationContext;
+ * use KaririCode\Normalizer\Contract\NormalizationRule;
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ *
+ * $cents = new class implements NormalizationRule {
+ *     public function normalize(mixed $value, NormalizationContext $context): mixed
  *     {
- *         public function normalize(mixed $value, NormalizationContext $context): mixed
- *         {
- *             return is_int($value) ? sprintf('%d.%02d', intdiv($value, 100), abs($value % 100)) : $value;
- *         }
- *
- *         public function denormalize(mixed $value, NormalizationContext $context): mixed
- *         {
- *             return is_string($value) && preg_match('/\A-?\d+\.\d{2}\z/', $value) === 1 ? (int) str_replace('.', '', $value) : $value;
- *         }
- *
- *         public function name(): string
- *         {
- *             return 'custom.cents';
- *         }
+ *         return is_int($value) ? number_format($value / 100, 2, '.', '') : $value;
  *     }
+ *
+ *     public function denormalize(mixed $value, NormalizationContext $context): mixed
+ *     {
+ *         return is_numeric($value) ? (int) round((float) $value * 100) : $value;
+ *     }
+ *
+ *     public function name(): string
+ *     {
+ *         return 'custom.cents';
+ *     }
+ * };
+ *
+ * $engine = new NormalizerEngine();
+ * $plain = $engine->normalize(['total' => 1990], ['total' => [$cents]])->converted;
+ *
+ * assert($plain === ['total' => '19.90']);
+ * assert($engine->denormalize($plain, ['total' => [$cents]])->get('total') === 1990);
+ * ```
  *
  * References: ADR-001; ADR-002; SPEC-001 §3.
  *

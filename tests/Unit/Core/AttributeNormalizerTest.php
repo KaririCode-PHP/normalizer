@@ -26,6 +26,7 @@ use KaririCode\Normalizer\Tests\Support\ReflectionInspector;
 use KaririCode\Normalizer\Tests\Support\RejectedChange;
 use KaririCode\Normalizer\Tests\Support\Undeclared;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -140,6 +141,7 @@ final class AttributeNormalizerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function nothingToWriteGivesTheTargetItself(): void
     {
         $target = new Customer(name: 'Ana');
@@ -151,6 +153,7 @@ final class AttributeNormalizerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aValueThatDoesNotFitItsPropertyIsRefused(): void
     {
         try {
@@ -166,6 +169,7 @@ final class AttributeNormalizerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function anEnumPropertyTakesOnlyACase(): void
     {
         $this->expectException(PropertyMismatchException::class);
@@ -175,6 +179,7 @@ final class AttributeNormalizerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aChangeTheApplierRejectsIsRefusedWithItsCause(): void
     {
         $normalizer = new AttributeNormalizer(new NormalizerEngine(), new ReflectionInspector(), new ReflectionApplier());
@@ -192,6 +197,7 @@ final class AttributeNormalizerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aClassWithoutNormalizeIsRefusedBothWays(): void
     {
         foreach ([

@@ -36,8 +36,43 @@ use KaririCode\Normalizer\Exception\ConfigurationException;
  *
  * Example:
  *
- *     (new NormalizerServiceProvider())->register($container);
- *     $engine = $container->get(NormalizerEngine::class);
+ * ```php
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Normalizer\Core\AttributeNormalizer;
+ * use KaririCode\Normalizer\Core\NormalizerEngine;
+ * use KaririCode\Normalizer\Provider\NormalizerServiceProvider;
+ *
+ * $container = new class implements BindableContainer {
+ *     private array $entries = [];
+ *
+ *     public function get(string $id): mixed
+ *     {
+ *         $entry = $this->entries[$id];
+ *
+ *         return $entry instanceof Closure ? $entry() : $entry;
+ *     }
+ *
+ *     public function has(string $id): bool
+ *     {
+ *         return isset($this->entries[$id]);
+ *     }
+ *
+ *     public function bind(string $abstract, callable|string|null $concrete, bool $singleton = false): void
+ *     {
+ *         $this->entries[$abstract] = $concrete;   // builds anew each time, unlike a real container
+ *     }
+ *
+ *     public function instance(string $abstract, mixed $value): void
+ *     {
+ *         $this->entries[$abstract] = $value;
+ *     }
+ * };
+ *
+ * new NormalizerServiceProvider()->register($container);
+ *
+ * assert($container->has(AttributeNormalizer::class));
+ * assert($container->get(NormalizerEngine::class)->registry->has('datetime'));
+ * ```
  *
  * References: kariricode/contract DI\ServiceProvider; ADR-006.
  *

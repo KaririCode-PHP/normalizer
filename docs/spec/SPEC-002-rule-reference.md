@@ -1,6 +1,6 @@
-# SPEC-002: KaririCode\Normalizer 3.2 — Rule Reference
+# SPEC-002: KaririCode\Normalizer 4.x — Rule Reference
 
-- **Version:** 3.2.0
+- **Version:** 4.x
 - **Rules:** 17, all registered by `InMemoryRuleRegistry::withDefaults()`
 
 Every rule reads its parameters before the value, through the typed
@@ -22,7 +22,8 @@ the value given is returned as it is (`===`).
 `format($format)`, converted to `timezone` first when set; the date given
 is not modified. Reading: a string is parsed with `'!' . $format`, so
 fields the format lacks are zero; any parser warning or error leaves it
-unchanged (`2026-02-30`, trailing text, a missing field). A string
+unchanged (`2026-02-30`, trailing text, a missing field), and so does a
+NUL byte. A string
 without an offset is read in `timezone`, UTC unless set; with
 `timezone`, the date is converted to it. The result is `class`
 (`createFromInterface()`). Other values are unchanged.

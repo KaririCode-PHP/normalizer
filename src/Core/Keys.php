@@ -26,7 +26,14 @@ use KaririCode\Normalizer\Exception\InvalidRuleException;
  *
  * Example:
  *
- *     Keys::renamed(array: ['userName' => 'ana'], rename: Keys::snake(...), recursive: false); // ['user_name' => 'ana']
+ * ```php
+ * use KaririCode\Normalizer\Core\Keys;
+ *
+ * $renamed = Keys::renamed(['customerName' => 'Ana'], Keys::snake(...), recursive: false);
+ *
+ * assert($renamed === ['customer_name' => 'Ana']);
+ * assert(Keys::camel('order_total') === 'orderTotal');
+ * ```
  *
  * References: ADR-005; SPEC-002 §4, §5.
  *
