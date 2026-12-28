@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- Reading a date back with `datetime` leaves text with a NUL byte (`\u0000` in JSON)
+  unchanged. PHP's `ValueError` used to reach the caller and end the request.
+- A NUL byte in a `timezone` parameter throws `InvalidRuleException` (NRM_3605), as any
+  other unknown time zone does.
+
 ### Dependencies
 
 - Accept published Exception 3.x alongside the existing 2.x range.

@@ -26,6 +26,7 @@ use KaririCode\Normalizer\Tests\Support\TypedBase;
 use KaririCode\Normalizer\Tests\Support\Undeclared;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 
@@ -388,6 +389,15 @@ final class ObjectRulesTest extends RuleTestCase
     {
         foreach ([stdClass::class, Address::class, 'Missing\\Uuid'] as $class) {
             self::assertRefused(new UuidRule(), ['class' => $class], NormalizerCode::InvalidRuleParameter, 'must be a class with a public static fromString().', denormalize: true);
+        }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aDateWithANulByteIsLeftAsItIs(): void
+    {
+        foreach (["\0", "28/11/2026\0", "\x0028/11/2026"] as $hostile) {
+            self::assertDenormalizes($hostile, new DateTimeRule(), $hostile, ['format' => 'd/m/Y']);
         }
     }
 }
