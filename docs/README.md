@@ -36,6 +36,7 @@ kariricode/contract container ─► NormalizerServiceProvider: registry, engine
 | [ADR-009](adr/ADR-009-specification-4.8.1-failures-and-a-normalize-lane.md) | Specification 4.8.1: one rule per named constructor, typed failure data, a normalize lane |
 | [SPEC-001](spec/SPEC-001-normalization-engine.md) | The engine: rules, context, registry, results, attributes, events, integrations |
 | [SPEC-002](spec/SPEC-002-rule-reference.md) | The 17 rules |
+| [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md) | Gate results of 4.3.0 against Specification 4.11.0 |
 | [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | Measured gate results of 4.2.0 against Specification 4.8.1 |
 | [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md) | Measured gate results of 4.0.0 against Specification 4.6 |
 | [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | Quality record against Spec V4.3.3 |

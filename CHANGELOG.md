@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-28
+
 ### Security
 
 - Reading a date back with `datetime` leaves text with a NUL byte (`\u0000` in JSON)
@@ -13,16 +15,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - A NUL byte in a `timezone` parameter throws `InvalidRuleException` (NRM_3605), as any
   other unknown time zone does.
 
-### Dependencies
-
-- Accept published Exception 3.x alongside the existing 2.x range.
-
 ### Changed
 
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends. The
+  exceptions of this package keep their classes, families, codes and messages. Only code that builds
+  one of the seven concrete exceptions of `kariricode/exception` itself has to change: see its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
 - The tests that check a refusal form the group `fail-closed`, which
   `composer security` now runs.
 - The development tools measure cognitive complexity with DevKit's own rule, in place of
   an abandoned extension. Applications are not affected.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ### Documentation
 
