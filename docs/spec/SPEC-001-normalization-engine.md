@@ -100,6 +100,12 @@ over the ones already there. `Core\DataPath` reads and writes fields by
 dotted path: a key that contains dots itself is matched first; writing
 replaces a non-array on the way with an array.
 
+The paths of one map must not overlap. When it names a field and a field
+inside it, both read the input as it came and the one written later
+replaces the other's result, which `changes` still lists. With
+`blacklist_keys` on `user` and then a rule on `user.password`, the second
+puts back the key the first removed. Convert the two in separate calls.
+
 ## 5. The Registry
 
 `RuleRegistry::register(alias, rule)`, `resolve(alias)`, `has(alias)`,

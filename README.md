@@ -339,6 +339,11 @@ declared one.
 - `object_to_array` leaves dates and enum cases inside the object as they are,
   and does not convert an object graph with a cycle
   ([SPEC-002](docs/spec/SPEC-002-rule-reference.md)).
+- Do not give rules to a field and to a field inside it in one map. Both read
+  the input as it came, so the later rule discards the result of the earlier one:
+  after `sort_keys` on `order`, a date converted at `order.paidAt` is a date
+  object again. Use two calls
+  ([SPEC-001](docs/spec/SPEC-001-normalization-engine.md)).
 - Paths have no wildcard: to convert a field of every record in a list, call the
   engine per record ([SPEC-001](docs/spec/SPEC-001-normalization-engine.md)).
 - A key map with a collision is not renamed at all
@@ -394,7 +399,7 @@ by version and SHA-256, then run:
 composer install     # the runtime dependencies, from composer.lock
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # style, PHPStan, Psalm, complexity, the three suites, mutation
-composer security    # validate, audit of both locks, secret scan
+composer security    # validate, audit of both locks, secret scan, fail-closed tests
 composer perf-cachegrind  # the instructions of a normalization, where Valgrind is installed (ADR-009)
 composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 ```
@@ -412,8 +417,8 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 
 ## Documentation
 
-- [SPEC-001: KaririCode\Normalizer 3.2 — The Engine](docs/spec/SPEC-001-normalization-engine.md)
-- [SPEC-002: KaririCode\Normalizer 3.2 — Rule Reference](docs/spec/SPEC-002-rule-reference.md)
+- [SPEC-001: KaririCode\Normalizer 4.x — The Engine](docs/spec/SPEC-001-normalization-engine.md)
+- [SPEC-002: KaririCode\Normalizer 4.x — Rule Reference](docs/spec/SPEC-002-rule-reference.md)
 - [Architecture decision records](docs/adr) (9)
 - [QD-V480-COMPLIANCE: kariricode/normalizer](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/normalizer](docs/quality/QD-V460-COMPLIANCE.md)

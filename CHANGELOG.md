@@ -21,16 +21,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - The tests that check a refusal form the group `fail-closed`, which
   `composer security` now runs.
-- Adopt signed and attested DevKit 1.14.0 and its first-party cognitive
-  complexity rule (Specification E-099). Remove only the abandoned extension
-  from the engineering lock; retain runtime dependencies and quality ceilings.
+- The development tools measure cognitive complexity with DevKit's own rule, in place of
+  an abandoned extension. Applications are not affected.
 
 ### Documentation
 
 - The README now opens with what the library is for, its use cases and its
   feature families (Specification 4.11.0 §17.2, E-101). It no longer says that
   parameter values are checked before the data is read, and *Limits* covers
-  misspelled parameter names, rules without an inverse and lists of records.
+  misspelled parameter names, rules without an inverse, rules on a field and on
+  a field inside it, and lists of records.
 
 ## [4.2.1] - 2026-12-20
 
