@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-31
+
 ### Fixed
 
 - One map can name a field and a field inside it, such as `order` and `order.paidAt`
@@ -21,6 +23,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   and `changedFields()` list them in that order. The values are the same, unless one field
   lies inside another.
 - `composer security` also runs the test that data cannot set an undeclared property (#14).
+- The package declares KaririCode Specification 4.12.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4120-COMPLIANCE](docs/quality/QD-V4120-COMPLIANCE.md).
 
 ### Documentation
 

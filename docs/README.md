@@ -37,6 +37,7 @@ kariricode/contract container ─► NormalizerServiceProvider: registry, engine
 | [ADR-010](adr/ADR-010-fields-run-in-the-order-of-the-map.md) | Fields run in the order of the map, each on what the ones before it left (extends ADR-002) |
 | [SPEC-001](spec/SPEC-001-normalization-engine.md) | The engine: rules, context, registry, results, attributes, events, integrations |
 | [SPEC-002](spec/SPEC-002-rule-reference.md) | The 17 rules |
+| [QD-V4120-COMPLIANCE](quality/QD-V4120-COMPLIANCE.md) | Gate results of 4.4.0 against Specification 4.12.0 |
 | [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md) | Gate results of 4.3.0 against Specification 4.11.0 |
 | [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | Measured gate results of 4.2.0 against Specification 4.8.1 |
 | [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md) | Measured gate results of 4.0.0 against Specification 4.6 |

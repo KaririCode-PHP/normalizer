@@ -2,7 +2,7 @@
 
 Part of the KaririCode Framework. Security baseline: OWASP ASVS 5.0, target
 level 2 (`extra.kariricode.asvs` in `composer.json`), KaririCode
-Specification V4.11.0 §20–§24 and §32.
+Specification V4.12.0 §20–§24 and §32.
 
 ## Policy boundaries
 
@@ -114,7 +114,7 @@ group `fail-closed`: run them with `kcode test --group=fail-closed`.
   `kcode` release named in `.github/workflows/ci.yml` with
   a verified SHA-256, pins every action by its full commit SHA and runs
   the dependency review on pull requests.
-- Release tags are created by the maintainer (Spec V4.11.0 §32).
+- Release tags are created by the maintainer (Spec V4.12.0 §32).
 
 ## Hardening checklist for applications
 
