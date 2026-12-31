@@ -68,7 +68,7 @@ values are unchanged.
 |---|---|---|---|
 | `bool_to_string` | true and false as the two words | either word, ignoring case (`mb_strtolower`) | other values and words |
 | `int_to_string` | decimal (`-42`) | a string equal to `(string) (int) $value`: decimal, no sign but `-`, no leading zero, in range | `"042"`, `"+42"`, `" 42"`, `"-0"`, `"4.2e1"`, `"9223372036854775808"` |
-| `float_to_string` | finite floats: `var_export()`'s shortest round-trip form (`0.1`, `3.0`, `1.0E+25`, `-0.0`); with `precision`, `number_format()` rounded half away from zero, `.` as separator, no thousands separator | strings matching `\A-?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?\z` that give a finite float | INF, NAN, ints; `" 1.5"`, `"1,5"`, `"+1.5"`, `"0x1A"`, `"1e999"` |
+| `float_to_string` | finite floats: the shortest text that reads back as the same float, in the form of `var_export()` and whatever `serialize_precision` is (`0.1`, `3.0`, `1.0E+25`, `-0.0`); with `precision`, `number_format()` rounded half away from zero, `.` as separator, no thousands separator | strings matching `\A-?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?\z` that give a finite float | INF, NAN, ints; `" 1.5"`, `"1,5"`, `"+1.5"`, `"0x1A"`, `"1e999"` |
 | `null_to_default` | null as `default` | a value identical to `default` as null | other values |
 
 ## 3. Collections (`Core\Rule\Collection`)

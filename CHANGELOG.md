@@ -26,8 +26,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `sort_keys` with `recursive` and `object_to_array` no longer change your own data where it
   holds PHP references, such as the one that `foreach ($rows as &$row)` leaves in `$rows`.
   Before, the first sorted your row, and the second made arrays of the objects in your object.
-- `unique_values` tells close floats apart whatever `serialize_precision` is. Before, with 16
-  or less, it could drop one of two. It also drops a repeated resource.
+- `unique_values` tells close floats apart, and `float_to_string` writes every digit, whatever
+  `serialize_precision` is (#17). Before, with 16 or less, the first could drop one of two,
+  and the second wrote `0.1 + 0.2` as `0.3`.
+- `unique_values` drops a repeated resource, which is identical to the first.
 
 ### Changed
 
