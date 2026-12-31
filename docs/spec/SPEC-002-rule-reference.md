@@ -76,7 +76,7 @@ values are unchanged.
 | Alias | Name | Parameters | Writing | Reading |
 |---|---|---|---|---|
 | `sort_keys` | `collection.sort_keys` | `recursive` (false) | maps sorted by key with `SORT_STRING` (byte order: `10` before `9` before `B` before `a`); lists keep their order; with `recursive`, nested arrays too | unchanged |
-| `unique_values` | `collection.unique_values` | — | values identical to an earlier one dropped, the first kept: `1`, `"1"`, `1.0` and `true` are four values, `-0.0` and `0.0` one, NAN never repeats; scalars through a hash (linear), arrays and objects one by one (objects by identity); a list is reindexed, a map keeps its keys | unchanged |
+| `unique_values` | `collection.unique_values` | — | values identical to an earlier one dropped, the first kept: `1`, `"1"`, `1.0` and `true` are four values, `-0.0` and `0.0` one, NAN never repeats; repeats are found through a hash, so long lists stay linear (arrays are compared one by one in a list of up to 100 values, and where their first 10,000 values are the same); a list is reindexed, a map keeps its keys | unchanged |
 | `compact` | `collection.compact` | — | entries that are null or `''` dropped (`false`, `0`, `"0"`, `[]` stay); a list is reindexed, a map keeps its keys; nested arrays are not walked | unchanged |
 
 Non-arrays are unchanged.

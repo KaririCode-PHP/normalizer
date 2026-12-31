@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- One map can name a field and a field inside it, such as `order` and `order.paidAt`
+  (#14, [ADR-010](docs/adr/ADR-010-fields-run-in-the-order-of-the-map.md)): each field
+  reads what the ones before it left. Before, the later one replaced the result of the
+  earlier one, or put back a key that `blacklist_keys` or `whitelist_keys` had removed.
+- `unique_values` finds repeated arrays and objects of a long list through a hash instead
+  of comparing each with all the others (#14).
+
+### Changed
+
+- `denormalize()` converts the fields of a map from the last to the first, and `changes`
+  and `changedFields()` list them in that order. The values are the same, unless one field
+  lies inside another.
+- `composer security` also runs the test that data cannot set an undeclared property (#14).
+
 ### Documentation
 
 - SPEC-001 calls ARFA level 1 by its name in the standard, Core.

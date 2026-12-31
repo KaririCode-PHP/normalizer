@@ -23,13 +23,16 @@ use KaririCode\Normalizer\Core\Result\NormalizationResult;
  * Normalizes an array of fields against a rule map: for each field present
  * in the input, it reads the value by its dotted path, passes it through
  * the field's rules in order (each rule receives the previous one's
- * output) and writes the result back at the same path of a copy.
- * denormalize() runs the same map backwards — each rule's inverse, last
- * rule first — so one map serves both directions. A rule without an
- * inverse (sorting, dropping entries) leaves the value as it is on the
- * way back.
- * Fields the input does not have are left out, so neither direction adds
- * keys. With tracking on, every change a rule made is recorded. The
+ * output) and writes the result back at the same path of a copy. The
+ * fields run in the order of the map, and each reads what the ones before
+ * it left, so a map can name a field and a field inside it (ADR-010).
+ * denormalize() runs the same map backwards — the last field first, each
+ * rule's inverse, last rule first — so one map serves both directions. A
+ * rule without an inverse (sorting, dropping entries) leaves the value as
+ * it is on the way back.
+ * A field that is not there at its turn, because the input does not have
+ * it or a field before it removed it, is left out, so neither direction
+ * adds keys. With tracking on, every change a rule made is recorded. The
  * observer receives a NormalizationStartedEvent and a
  * NormalizationCompletedEvent per call.
  *
@@ -61,7 +64,7 @@ use KaririCode\Normalizer\Core\Result\NormalizationResult;
  * assert($engine->denormalize($plain, $map)->get('status') === OrderStatus::Paid);
  * ```
  *
- * References: ADR-001; ADR-002; ADR-006; SPEC-001.
+ * References: ADR-001; ADR-002; ADR-006; ADR-010; SPEC-001.
  *
  * @api
  */
@@ -127,12 +130,13 @@ final readonly class NormalizerEngine
         $converted = $data;
         $changes = [];
 
-        foreach ($plan as [$field, $definitions]) {
-            if (!DataPath::exists($data, $field)) {
+        // Each field reads what the ones before it left, because it may lie inside one of them; so the way back starts at the last.
+        foreach ($operation === Operation::Denormalize ? array_reverse($plan) : $plan as [$field, $definitions]) {
+            if (!DataPath::exists($converted, $field)) {
                 continue;
             }
 
-            $changed = $this->convertField(context: $context->withField($field), definitions: $definitions, operation: $operation);
+            $changed = $this->convertField(value: DataPath::value($converted, $field), context: $context->withField($field), definitions: $definitions, operation: $operation);
             $converted = DataPath::with(data: $converted, path: $field, value: $changed[0]);
             array_push($changes, ...$changed[1]);
         }
@@ -148,10 +152,8 @@ final readonly class NormalizerEngine
      *
      * @return array{mixed, list<FieldChange>}
      */
-    private function convertField(RuleContext $context, array $definitions, Operation $operation): array
+    private function convertField(mixed $value, RuleContext $context, array $definitions, Operation $operation): array
     {
-        /** @var mixed $value Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
-        $value = DataPath::value($context->data, $context->field);
         $changes = [];
 
         foreach ($definitions as [$rule, $parameters]) {

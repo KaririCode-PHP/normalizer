@@ -8,9 +8,13 @@ use KaririCode\Normalizer\Exception\NormalizerCode;
 use KaririCode\Normalizer\Core\Rule\Collection\CompactRule;
 use KaririCode\Normalizer\Core\Rule\Collection\SortKeysRule;
 use KaririCode\Normalizer\Core\Rule\Collection\UniqueValuesRule;
+use KaririCode\Normalizer\Tests\Support\Plan;
 use KaririCode\Normalizer\Tests\Support\RuleTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 use stdClass;
 
 // ── Unit: CollectionRulesTest ────────────────────────────────────────
@@ -72,6 +76,78 @@ final class CollectionRulesTest extends RuleTestCase
     }
 
     #[Test]
+    public function repeatedArraysKeepTheirKeyOrderAndObjectIdentity(): void
+    {
+        $rule = new UniqueValuesRule();
+        $first = static fn(): int => 1;
+        $second = static fn(): int => 1;
+        $a = ['fn' => $first, 'values' => [0.0, 1]];
+        $b = ['fn' => $second, 'values' => [0.0, 1]];
+        $c = ['fn' => $first, 'values' => [0.0, '1']];
+        $d = ['values' => [0.0, 1], 'fn' => $first];
+
+        self::assertNormalizes([$a, $b, $c, $d], $rule, [$a, $b, $c, $d, $a, ['fn' => $first, 'values' => [-0.0, 1]]]);
+    }
+
+    /** Specification §19.3: in a list of any length, the values kept are those that a comparison one by one keeps. */
+    #[Test]
+    public function theValuesKeptAreThoseThatAStrictComparisonKeeps(): void
+    {
+        foreach (range(1, 60) as $seed) {
+            $random = new Randomizer(new Mt19937($seed));
+            $list = array_map(static fn(): mixed => self::randomValue($random, 0), range(0, $random->getInt(0, 300)));
+            $expected = [];
+
+            foreach ($list as $value) {
+                if (!in_array(needle: $value, haystack: $expected, strict: true)) {
+                    $expected[] = $value;
+                }
+            }
+
+            self::assertSame($expected, (new UniqueValuesRule())->normalize($list, self::context()), 'seed ' . $seed);
+        }
+    }
+
+    #[Test]
+    public function arraysOfALongListAreToldApartAtEveryLevel(): void
+    {
+        $object = new stdClass();
+        $rows = array_map(static fn(int $id): array => ['id' => $id], range(1, 100));
+        $kept = [
+            ...$rows,
+            ['a' => ['b' => ['c' => 1]]], ['a' => ['b' => ['c' => '1']]], ['a' => ['b' => ['c' => 1.0]]], ['a' => ['b' => ['d' => 1]]], ['a' => ['b' => []], 'c' => 1],
+            ['a' => ['b' => ['x' => 1, 'y' => 2]]], ['a' => ['b' => ['y' => 2, 'x' => 1]]],
+            ['a' => [$object]], ['a' => [new stdClass()]],
+        ];
+
+        self::assertNormalizes($kept, new UniqueValuesRule(), [...$kept, ...$kept]);
+    }
+
+    #[Test]
+    public function longArraysThatDifferOnlyAtTheirEndAreToldApart(): void
+    {
+        $rows = array_map(static fn(int $id): array => ['id' => $id], range(1, 100));
+        $long = range(1, 10_001);
+        $other = [...range(1, 10_000), 'x'];
+
+        self::assertNormalizes([...$rows, $long, $other], new UniqueValuesRule(), [...$rows, $long, $other, $long, $other]);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function anArrayThatHoldsItselfHasAnEnd(): void
+    {
+        $loop = ['id' => 1];
+        $loop['self'] = &$loop;
+        $list = [...range(1, 100), $loop];
+
+        $unique = (new UniqueValuesRule())->normalize($list, self::context());
+
+        self::assertIsArray($unique);
+        self::assertCount(101, $unique);
+    }
+
+    #[Test]
     public function nanNeverRepeats(): void
     {
         $unique = (new UniqueValuesRule())->normalize([NAN, NAN, 1.5], self::context());
@@ -98,5 +174,22 @@ final class CollectionRulesTest extends RuleTestCase
         self::assertNormalizes(null, $rule, null);
         self::assertDenormalizes(['a', null], $rule, ['a', null]);
         self::assertSame('collection.compact', $rule->name());
+    }
+
+    /** Few different values, so that they repeat, at up to three levels. */
+    private static function randomValue(Randomizer $random, int $depth): mixed
+    {
+        return match ($random->getInt(0, $depth < 3 ? 9 : 5)) {
+            0 => $random->getInt(0, 2),
+            1 => (string) $random->getInt(0, 2),
+            2 => $random->getInt(0, 2) / 2,
+            3 => null,
+            4 => -0.0,
+            5 => Plan::cases()[$random->getInt(0, 1)],
+            default => array_combine(
+                $random->pickArrayKeys(['a' => 0, 'b' => 0, 'c' => 0], 2),
+                [self::randomValue($random, $depth + 1), self::randomValue($random, $depth + 1)],
+            ),
+        };
     }
 }

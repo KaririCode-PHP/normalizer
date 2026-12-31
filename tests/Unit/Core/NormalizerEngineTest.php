@@ -17,6 +17,7 @@ use KaririCode\Normalizer\Exception\NormalizerCode;
 use KaririCode\Normalizer\Core\Result\FieldChange;
 use KaririCode\Normalizer\Core\Result\NormalizationResult;
 use KaririCode\Normalizer\Core\Rule\Type\IntToStringRule;
+use KaririCode\Normalizer\Tests\Support\InputOfRule;
 use KaririCode\Normalizer\Tests\Support\Level;
 use KaririCode\Normalizer\Tests\Support\Plan;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -98,6 +99,88 @@ final class NormalizerEngineTest extends TestCase
         self::assertTrue($result->wasChanged());
         self::assertTrue($result->isFieldChanged('user.age'));
         self::assertFalse($result->isFieldChanged('note'));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, list<string>>}>
+     */
+    public static function mapsOfAFieldAndAFieldInsideIt(): iterable
+    {
+        yield 'the outer field first' => [['order' => ['sort_keys'], 'order.id' => ['int_to_string']]];
+        yield 'the inner field first' => [['order.id' => ['int_to_string'], 'order' => ['sort_keys']]];
+    }
+
+    /**
+     * @param array<string, list<string>> $rules
+     */
+    #[DataProvider('mapsOfAFieldAndAFieldInsideIt')]
+    #[Test]
+    public function aFieldAndAFieldInsideItAreBothConverted(array $rules): void
+    {
+        $engine = new NormalizerEngine();
+        $result = $engine->normalize(['order' => ['b' => 1, 'id' => 7, 'a' => 2]], $rules);
+
+        self::assertSame(['order' => ['a' => 2, 'b' => 1, 'id' => '7']], $result->converted);
+        self::assertSame(array_keys($rules), $result->changedFields());
+        self::assertSame(['order' => ['a' => 2, 'b' => 1, 'id' => 7]], $engine->denormalize($result->converted, $rules)->converted);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aKeyThatAnEarlierFieldRemovedIsNotPutBack(): void
+    {
+        $rules = ['user' => [['blacklist_keys', ['keys' => ['pin']]]], 'user.pin' => ['int_to_string']];
+        $result = (new NormalizerEngine())->normalize(['user' => ['name' => 'Ana', 'pin' => 1234]], $rules);
+
+        self::assertSame(['user' => ['name' => 'Ana']], $result->converted);
+        self::assertSame(['user'], $result->changedFields());
+    }
+
+    #[Test]
+    public function aFieldInsideAnotherOneIsOptional(): void
+    {
+        $rules = ['order' => ['int_to_string'], 'order.id' => ['int_to_string']];
+
+        self::assertSame(['order' => '5'], (new NormalizerEngine())->normalize(['order' => 5], $rules)->converted);
+        self::assertSame(['order' => '5', 'order.id' => '9'], (new NormalizerEngine())->normalize(['order' => 5, 'order.id' => 9], $rules)->converted);
+    }
+
+    #[Test]
+    public function theContextHasTheInputWhateverTheFieldsBeforeDid(): void
+    {
+        $rules = ['order.id' => ['int_to_string'], 'copy' => [new InputOfRule('order.id')]];
+
+        self::assertSame(['order' => ['id' => '7'], 'copy' => 7], (new NormalizerEngine())->normalize(['order' => ['id' => 7], 'copy' => null], $rules)->converted);
+    }
+
+    #[Test]
+    public function denormalizingRunsTheFieldsFromTheLastToTheFirst(): void
+    {
+        $result = (new NormalizerEngine())->denormalize(['a' => '1', 'b' => '2'], ['a' => ['int_to_string'], 'b' => ['int_to_string']]);
+
+        self::assertSame(['a' => 1, 'b' => 2], $result->converted);
+        self::assertSame(['b', 'a'], $result->changedFields());
+    }
+
+    #[Test]
+    public function aLiteralDottedKeyIsNotInsideAnotherField(): void
+    {
+        $data = ['order' => ['id' => 7], 'order.id' => 9, 'orders' => ['id' => 10]];
+        $rules = ['order' => ['sort_keys'], 'order.id' => ['int_to_string'], 'orders.id' => ['int_to_string']];
+        $engine = new NormalizerEngine();
+        $converted = $engine->normalize($data, $rules)->converted;
+
+        self::assertSame(['order' => ['id' => 7], 'order.id' => '9', 'orders' => ['id' => '10']], $converted);
+        self::assertSame($data, $engine->denormalize($converted, $rules)->converted);
+    }
+
+    #[Test]
+    public function aLiteralDottedKeyIsNotTheParentOfANestedField(): void
+    {
+        $data = ['a.b' => 5, 'a' => ['b' => ['c' => 7]]];
+        $rules = ['a.b' => ['int_to_string'], 'a.b.c' => ['int_to_string']];
+
+        self::assertSame(['a.b' => '5', 'a' => ['b' => ['c' => '7']]], (new NormalizerEngine())->normalize($data, $rules)->converted);
     }
 
     #[Test]

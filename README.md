@@ -217,7 +217,11 @@ $map = [
 
 - Fields the input does not have are skipped; neither direction adds
   keys.
-- `denormalize()` runs a field's rules backwards: with
+- The fields run in the order of the map, and each reads what the ones before
+  it left. So one map can open an object and convert a value inside it: `order`
+  with `object_to_array`, then `order.paidAt` with `datetime`.
+- `denormalize()` runs the map backwards, from the last field to the first, and
+  each field's rules backwards too: with
   `[['enum', ['enum_class' => Level::class]], 'int_to_string']`,
   `Level::High` becomes `2`, then `"2"`, and `"2"` reads back as `2`,
   then `Level::High`.
@@ -338,11 +342,9 @@ declared one.
 - `object_to_array` leaves dates and enum cases inside the object as they are,
   and does not convert an object graph with a cycle
   ([SPEC-002](docs/spec/SPEC-002-rule-reference.md)).
-- Do not give rules to a field and to a field inside it in one map. Both read
-  the input as it came, so the later rule discards the result of the earlier one:
-  after `sort_keys` on `order`, a date converted at `order.paidAt` is a date
-  object again. Use two calls
-  ([SPEC-001](docs/spec/SPEC-001-normalization-engine.md)).
+- Where a map names a field and a field inside it, their order decides: a path
+  that an earlier rule removed or renamed is skipped without an error
+  ([ADR-010](docs/adr/ADR-010-fields-run-in-the-order-of-the-map.md)).
 - Paths have no wildcard: to convert a field of every record in a list, call the
   engine per record ([SPEC-001](docs/spec/SPEC-001-normalization-engine.md)).
 - A key map with a collision is not renamed at all
@@ -384,7 +386,7 @@ The records of earlier versions stay in [docs/quality](docs/quality).
 
 ## Compatibility
 
-The 31 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). The 17 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 31 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). The 18 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
@@ -418,7 +420,7 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 
 - [SPEC-001: KaririCode\Normalizer 4.x — The Engine](docs/spec/SPEC-001-normalization-engine.md)
 - [SPEC-002: KaririCode\Normalizer 4.x — Rule Reference](docs/spec/SPEC-002-rule-reference.md)
-- [Architecture decision records](docs/adr) (9)
+- [Architecture decision records](docs/adr) (10)
 - [QD-V4110-COMPLIANCE: kariricode/normalizer 4.3.0](docs/quality/QD-V4110-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/normalizer](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/normalizer](docs/quality/QD-V460-COMPLIANCE.md)
