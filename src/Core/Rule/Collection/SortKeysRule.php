@@ -66,17 +66,16 @@ final readonly class SortKeysRule implements NormalizationRule
             ksort($array, SORT_STRING);
         }
 
-        if (!$recursive) {
-            return $array;
-        }
+        $nested = [];
 
         /** @var mixed $item Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
-        foreach ($array as $key => $item) {
+        foreach ($recursive ? $array : [] as $key => $item) {
             if (is_array($item)) {
-                $array[$key] = self::sorted(array: $item, recursive: true);
+                $nested[$key] = self::sorted(array: $item, recursive: true);
             }
         }
 
-        return $array;
+        // array_replace() gives a new array: a write into this one would go through the PHP references of the caller.
+        return $nested === [] ? $array : array_replace($array, $nested);
     }
 }

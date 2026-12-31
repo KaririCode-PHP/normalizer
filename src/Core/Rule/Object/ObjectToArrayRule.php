@@ -119,6 +119,9 @@ final readonly class ObjectToArrayRule implements NormalizationRule
      */
     private static function walk(array $array, array $path): ?array
     {
+        // A new array: writing into this one would go through the PHP references of the object.
+        $array = array_map(static fn(mixed $item): mixed => $item, $array);
+
         /** @var mixed $item Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         foreach ($array as $key => $item) {
             if (is_array($item)) {

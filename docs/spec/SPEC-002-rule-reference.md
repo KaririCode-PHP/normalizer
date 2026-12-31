@@ -68,7 +68,7 @@ values are unchanged.
 |---|---|---|---|
 | `bool_to_string` | true and false as the two words | either word, ignoring case (`mb_strtolower`) | other values and words |
 | `int_to_string` | decimal (`-42`) | a string equal to `(string) (int) $value`: decimal, no sign but `-`, no leading zero, in range | `"042"`, `"+42"`, `" 42"`, `"-0"`, `"4.2e1"`, `"9223372036854775808"` |
-| `float_to_string` | finite floats: `var_export()`'s shortest round-trip form (`0.1`, `3.0`, `1.0E+25`, `-0.0`); with `precision`, `number_format()` rounded half away from zero, `.` as separator, no thousands separator | strings matching `\A-?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?\z` that give a finite float | INF, NAN, ints; `" 1.5"`, `"1,5"`, `"+1.5"`, `"0x1A"`, `"1e999"` |
+| `float_to_string` | finite floats: the shortest text that reads back as the same float, in the form of `var_export()` and whatever `serialize_precision` is (`0.1`, `3.0`, `1.0E+25`, `-0.0`); with `precision`, `number_format()` rounded half away from zero, `.` as separator, no thousands separator | strings matching `\A-?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?\z` that give a finite float | INF, NAN, ints; `" 1.5"`, `"1,5"`, `"+1.5"`, `"0x1A"`, `"1e999"` |
 | `null_to_default` | null as `default` | a value identical to `default` as null | other values |
 
 ## 3. Collections (`Core\Rule\Collection`)
@@ -76,7 +76,7 @@ values are unchanged.
 | Alias | Name | Parameters | Writing | Reading |
 |---|---|---|---|---|
 | `sort_keys` | `collection.sort_keys` | `recursive` (false) | maps sorted by key with `SORT_STRING` (byte order: `10` before `9` before `B` before `a`); lists keep their order; with `recursive`, nested arrays too | unchanged |
-| `unique_values` | `collection.unique_values` | — | values identical to an earlier one dropped, the first kept: `1`, `"1"`, `1.0` and `true` are four values, `-0.0` and `0.0` one, NAN never repeats; repeats are found through a hash, so long lists stay linear (arrays are compared one by one in a list of up to 100 values, and where their first 10,000 values are the same); a list is reindexed, a map keeps its keys | unchanged |
+| `unique_values` | `collection.unique_values` | — | values identical to an earlier one dropped, the first kept: `1`, `"1"`, `1.0` and `true` are four values, `-0.0` and `0.0` one, NAN never repeats; in a list of more than 100 values the repeats are found through a hash with a random key, and an array is compared only with those of the same hash, so the time grows with the size of the list and not with its square (except for arrays whose first 100,000 values are the same or that differ only in a NAN: they are compared one by one); a list is reindexed, a map keeps its keys | unchanged |
 | `compact` | `collection.compact` | — | entries that are null or `''` dropped (`false`, `0`, `"0"`, `[]` stay); a list is reindexed, a map keeps its keys; nested arrays are not walked | unchanged |
 
 Non-arrays are unchanged.

@@ -1,7 +1,7 @@
 # Contributing to KaririCode Normalizer
 
 Part of the KaririCode Framework. Contributions follow **ARFA 1.3 (Level 1)**
-and the **KaririCode Specification V4.11.0**. A pull request is mergeable only
+and the **KaririCode Specification V4.12.0**. A pull request is mergeable only
 when `composer check` passes.
 
 ## Requirements
@@ -40,7 +40,7 @@ composer security    # validate, audit of both locks, secret scan, fail-closed t
 | SBOM | `composer sbom` (`kcode sbom`) | CycloneDX 1.5 written to `sbom.cdx.json` |
 
 A surviving mutant is either killed with a test or documented as equivalent
-in the QD-V433 record.
+in the quality record of the release.
 
 ## Code Standards
 
@@ -62,7 +62,7 @@ in the QD-V433 record.
 7. Every exception carries a code from block 3600–3699 and implements
    `Exception\NormalizerException` (ADR-004); `src` throws no SPL
    exception, and messages never quote values.
-8. Calls with three or more arguments name them (Spec V4.11.0 §30).
+8. Calls with three or more arguments name them (Spec V4.12.0 §30).
 9. A new built-in rule gets a class in `Core/Rule/`, an alias in
    `InMemoryRuleRegistry::withDefaults()`, a row in SPEC-002 and tests of
    both directions, of what it leaves unchanged and of its parameters.
@@ -70,7 +70,7 @@ in the QD-V433 record.
 ### Documentation
 
 - Every type has a docblock with its role, preconditions, thread safety,
-  side effects, an example and references (Spec V4.11.0 §17).
+  side effects, an example and references (Spec V4.12.0 §17).
 - No tautological docs ("Gets the…", "Normalizes the…", "Represents a…")
   and no `{@inheritDoc}`.
 

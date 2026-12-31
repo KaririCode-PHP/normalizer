@@ -438,7 +438,7 @@ final class ArfaConformanceTest extends TestCase
         $composer = self::composer();
 
         self::assertSame(
-            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.11.0', 'error-code-range' => 'NRM 3600–3699', 'providers' => [\KaririCode\Normalizer\Provider\NormalizerServiceProvider::class]],
+            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.12.0', 'error-code-range' => 'NRM 3600–3699', 'providers' => [\KaririCode\Normalizer\Provider\NormalizerServiceProvider::class]],
             self::at($composer, 'extra', 'kariricode'),
             'Spec V4.3.3 E-044 and gate G4',
         );
@@ -612,7 +612,7 @@ final class ArfaConformanceTest extends TestCase
     {
         $root = (string) realpath(self::ROOT);
         $files = [];
-        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/' . $directory, \FilesystemIterator::SKIP_DOTS));
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/' . $directory, \FilesystemIterator::SKIP_DOTS | \FilesystemIterator::UNIX_PATHS));
 
         foreach ($iterator as $file) {
             if ($file instanceof \SplFileInfo && $file->getExtension() === 'md') {
@@ -687,7 +687,7 @@ final class ArfaConformanceTest extends TestCase
     {
         $files = [];
         $root = (string) realpath($directory);
-        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS | \FilesystemIterator::UNIX_PATHS));
 
         foreach ($iterator as $file) {
             if ($file instanceof \SplFileInfo && $file->getExtension() === 'php') {

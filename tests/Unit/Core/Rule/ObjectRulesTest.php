@@ -246,6 +246,19 @@ final class ObjectRulesTest extends RuleTestCase
 
     #[Test]
     #[Group('fail-closed')]
+    public function theObjectKeepsItsOwnObjectsBehindAReference(): void
+    {
+        $line = (object) ['sku' => 'a'];
+        $order = (object) ['lines' => [$line]];
+        $lines = &$order->lines;
+
+        self::assertNormalizes(['lines' => [['sku' => 'a']]], new ObjectToArrayRule(), $order);
+
+        self::assertContains($line, $lines);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
     public function aGraphWithACycleIsLeftAsItIs(): void
     {
         $rule = new ObjectToArrayRule();

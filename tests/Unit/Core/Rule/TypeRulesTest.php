@@ -147,7 +147,17 @@ final class TypeRulesTest extends RuleTestCase
     #[DataProvider('floats')]
     public function floatsRoundTripWithoutLosingADigit(float $value, string $plain): void
     {
-        self::assertRoundTrip($value, $plain, new FloatToStringRule());
+        $default = ini_set('serialize_precision', '14');
+        self::assertIsString($default);
+
+        try {
+            foreach (['14', '17', '-1'] as $precision) {
+                ini_set('serialize_precision', $precision);
+                self::assertRoundTrip($value, $plain, new FloatToStringRule());
+            }
+        } finally {
+            ini_set('serialize_precision', $default);
+        }
     }
 
     #[Test]
