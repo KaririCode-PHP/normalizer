@@ -105,14 +105,6 @@ final class InvalidRuleException extends ConfigurationBase implements Normalizer
         return $invalid;
     }
 
-    public static function overlappingFields(string $field, string $parent): self
-    {
-        $invalid = new self(NormalizerCode::InvalidRuleDefinition, 'Invalid rule definition for field ' . self::quote($field) . ': the map also names its parent ' . self::quote($parent) . '.');
-        $invalid->field = $field;
-
-        return $invalid;
-    }
-
     public static function ruleMalformed(string $field): self
     {
         $invalid = new self(NormalizerCode::InvalidRuleDefinition, 'Invalid rule definition for field ' . self::quote($field) . ': a rule is an alias, a NormalizationRule, or [alias or rule, parameters].');

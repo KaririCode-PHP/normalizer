@@ -11,7 +11,7 @@ object + #[Normalize] ─► AttributeNormalizer │  NormalizationStartedEvent 
                                              └  NormalizationCompletedEvent ─► observer
 
 plain array + the same map ─────────────► NormalizerEngine::denormalize(data, map)
-                                             │  per field present: each rule's inverse, last rule first
+                                             │  per field present, last field first: each rule's inverse, last rule first
 array ─► AttributeNormalizer::denormalize ───┤  declared properties only, PropertyType (no coercion)
    PropertyChangeApplier ─► a copy ◄─────────┘  DenormalizedObject (the copy, the result)
 
@@ -34,6 +34,7 @@ kariricode/contract container ─► NormalizerServiceProvider: registry, engine
 | [ADR-007](adr/ADR-007-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit 1.3.1 |
 | [ADR-008](adr/ADR-008-dates-read-strictly.md) | Dates with microseconds, read strictly in a known zone |
 | [ADR-009](adr/ADR-009-specification-4.8.1-failures-and-a-normalize-lane.md) | Specification 4.8.1: one rule per named constructor, typed failure data, a normalize lane |
+| [ADR-010](adr/ADR-010-fields-run-in-the-order-of-the-map.md) | Fields run in the order of the map, each on what the ones before it left (extends ADR-002) |
 | [SPEC-001](spec/SPEC-001-normalization-engine.md) | The engine: rules, context, registry, results, attributes, events, integrations |
 | [SPEC-002](spec/SPEC-002-rule-reference.md) | The 17 rules |
 | [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md) | Gate results of 4.3.0 against Specification 4.11.0 |

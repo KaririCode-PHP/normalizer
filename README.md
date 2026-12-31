@@ -217,7 +217,11 @@ $map = [
 
 - Fields the input does not have are skipped; neither direction adds
   keys.
-- `denormalize()` runs a field's rules backwards: with
+- The fields run in the order of the map, and each reads what the ones before
+  it left. So one map can open an object and convert a value inside it: `order`
+  with `object_to_array`, then `order.paidAt` with `datetime`.
+- `denormalize()` runs the map backwards, from the last field to the first, and
+  each field's rules backwards too: with
   `[['enum', ['enum_class' => Level::class]], 'int_to_string']`,
   `Level::High` becomes `2`, then `"2"`, and `"2"` reads back as `2`,
   then `Level::High`.
@@ -338,10 +342,9 @@ declared one.
 - `object_to_array` leaves dates and enum cases inside the object as they are,
   and does not convert an object graph with a cycle
   ([SPEC-002](docs/spec/SPEC-002-rule-reference.md)).
-- A map naming both `order` and a nested `order.paidAt` throws
-  `InvalidRuleException` before conversion. Use two calls to apply both rules.
-  A literal top-level key named `order.paidAt` is a separate field
-  ([ADR-010](docs/adr/ADR-010-overlapping-field-paths.md)).
+- Where a map names a field and a field inside it, their order decides: a path
+  that an earlier rule removed or renamed is skipped without an error
+  ([ADR-010](docs/adr/ADR-010-fields-run-in-the-order-of-the-map.md)).
 - Paths have no wildcard: to convert a field of every record in a list, call the
   engine per record ([SPEC-001](docs/spec/SPEC-001-normalization-engine.md)).
 - A key map with a collision is not renamed at all
@@ -417,7 +420,7 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 
 - [SPEC-001: KaririCode\Normalizer 4.x — The Engine](docs/spec/SPEC-001-normalization-engine.md)
 - [SPEC-002: KaririCode\Normalizer 4.x — Rule Reference](docs/spec/SPEC-002-rule-reference.md)
-- [Architecture decision records](docs/adr) (9)
+- [Architecture decision records](docs/adr) (10)
 - [QD-V4110-COMPLIANCE: kariricode/normalizer 4.3.0](docs/quality/QD-V4110-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/normalizer](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/normalizer](docs/quality/QD-V460-COMPLIANCE.md)

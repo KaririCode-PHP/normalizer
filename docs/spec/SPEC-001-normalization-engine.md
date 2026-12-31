@@ -33,11 +33,12 @@ src/
 ```
 normalize(data, map) / denormalize(data, map)
   ├── plan: every field's definitions resolved through the registry      (InvalidRuleException)
-  │         denormalize: each field's list reversed
+  │         denormalize: the fields and each field's list reversed
   ├── NormalizationStartedEvent(fields of the map, operation) ─► observer
   ├── context = RuleContext(data)
-  ├── per field of the plan, when DataPath::exists(data, field):
-  │     value = DataPath::value(data, field)
+  ├── converted = data
+  ├── per field of the plan, when DataPath::exists(converted, field):
+  │     value = DataPath::value(converted, field)
   │     per definition: value = rule->normalize|denormalize(value, context(field, parameters))
   │                     FieldChange(field, rule name, before, after) when value !== before and tracking is on
   │     converted = DataPath::with(converted, field, value)
@@ -69,7 +70,6 @@ A map is `array<field, list<definition>>`; a definition is
 
 | Mistake | `InvalidRuleException` |
 |---|---|
-| a field and one of its descendants in the same map | 3603 "the map also names its parent" |
 | a field's rules not a list | 3603 "the rules of a field are a list" |
 | a definition of another shape, or a list of more than two items | 3603 "a rule is an alias, a NormalizationRule, or [alias or rule, parameters]" |
 | a first item that is neither an alias nor a rule (an empty list included) | 3603 "the first item names the rule, by alias or as a NormalizationRule" |
@@ -77,8 +77,9 @@ A map is `array<field, list<definition>>`; a definition is
 | an unknown alias | 3602 |
 
 Every definition of the map is checked before the started event and
-before any rule runs. `denormalize()` runs each field's definitions in
-reverse order (ADR-002).
+before any rule runs. The fields run in the order of the map, and each reads what
+the ones before it left; `denormalize()` runs the fields, and each field's
+definitions, in reverse order (ADR-002, ADR-010).
 
 ## 4. The Context
 
@@ -101,11 +102,11 @@ over the ones already there. `Core\DataPath` reads and writes fields by
 dotted path: a key that contains dots itself is matched first; writing
 replaces a non-array on the way with an array.
 
-The paths of one map must not overlap. Naming both a field and a field
-inside it throws before the started event, in either order and in both
-directions. A literal top-level key containing dots takes precedence
-as above and is not a nested path. Apply rules to a parent and a child
-in separate calls (ADR-010).
+A map can name a field and a field inside it (ADR-010). With `sort_keys` on
+`order` and a rule on `order.id`, in either order, both results stay. A path
+names a value where it is at its turn: a field that an earlier one removed is
+left out, and after a rule that renames the keys of `order`, a later field
+uses the new name.
 
 ## 5. The Registry
 
@@ -128,7 +129,7 @@ rules of SPEC-002 under their aliases, in the order of its tables.
 | `get(field)` | the converted value at a dotted path, null when absent |
 | `wasChanged()` | whether `converted !== original` |
 | `isFieldChanged(field)` | whether the value at the path differs |
-| `changedFields()` | the fields with changes, once each, in order |
+| `changedFields()` | the fields with changes, once each, in the order they changed |
 | `changesFor(field)` | that field's `FieldChange`s, in order |
 | `changeCount()` | the number of changes |
 

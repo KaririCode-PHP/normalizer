@@ -8,11 +8,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Both directions reject overlapping field paths before any rule runs,
-  instead of letting one conversion overwrite another (ADR-010, #14).
-- `unique_values` indexes objects by identity and groups arrays by
-  their contents before comparing them strictly (#14).
-- The undeclared-property test now runs in the fail-closed group (#14).
+- One map can name a field and a field inside it, such as `order` and `order.paidAt`
+  (#14, [ADR-010](docs/adr/ADR-010-fields-run-in-the-order-of-the-map.md)): each field
+  reads what the ones before it left. Before, the later one replaced the result of the
+  earlier one, or put back a key that `blacklist_keys` or `whitelist_keys` had removed.
+
+### Changed
+
+- `denormalize()` converts the fields of a map from the last to the first, and `changes`
+  and `changedFields()` list them in that order. The values are the same, unless one field
+  lies inside another.
+- `composer security` also runs the test that data cannot set an undeclared property (#14).
 
 ### Documentation
 
