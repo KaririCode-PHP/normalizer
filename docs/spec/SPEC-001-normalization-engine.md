@@ -21,7 +21,7 @@ src/
 ├── Contract/       NormalizationRule, NormalizationContext, RuleRegistry
 ├── Core/           NormalizerEngine, RuleContext, InMemoryRuleRegistry, DataPath;
 │   │               AttributeNormalizer, AttributeRules, PropertyType;
-│   │               DateValue, Keys, Words (used by the rules)
+│   │               DateValue, Identity, Keys, Words (used by the rules)
 │   ├── Result/     NormalizationResult, FieldChange, DenormalizedObject
 │   └── Rule/       Object/, Type/, Collection/, Format/, Filter/ — the 17 rules
 ├── Event/          NormalizationStartedEvent, NormalizationCompletedEvent, Operation

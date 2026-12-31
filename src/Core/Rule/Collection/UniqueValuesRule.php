@@ -6,6 +6,7 @@ namespace KaririCode\Normalizer\Core\Rule\Collection;
 
 use KaririCode\Normalizer\Contract\NormalizationContext;
 use KaririCode\Normalizer\Contract\NormalizationRule;
+use KaririCode\Normalizer\Core\Identity;
 
 // ── Rule: UniqueValuesRule ───────────────────────────────────────────
 // Arrays without repeated values, compared strictly.
@@ -15,10 +16,11 @@ use KaririCode\Normalizer\Contract\NormalizationRule;
  * Drops each value identical (===) to an earlier one, keeping the first:
  * 1, "1" and 1.0 are three values, -0.0 and 0.0 one, NAN never repeats.
  * A list stays a list; a map keeps the keys of the values it keeps.
- * Scalars and objects are indexed by identity, arrays by their keys
- * and the identities of their immediate values. denormalize() returns the
- * value unchanged: the repeats are not recorded. Other values are
- * returned unchanged.
+ * Repeats are found through a hash (Identity), so long lists stay linear.
+ * Arrays are compared one by one in a list of up to 100 values, where that
+ * is faster, and where their first 10,000 values are the same.
+ * denormalize() returns the value unchanged: the repeats are not recorded.
+ * Other values are returned unchanged.
  *
  * Preconditions: none.
  *
@@ -36,6 +38,9 @@ use KaririCode\Normalizer\Contract\NormalizationRule;
  */
 final readonly class UniqueValuesRule implements NormalizationRule
 {
+    /** Up to so many values, comparing the arrays one by one takes less time than hashing them. */
+    private const int SHORT_LIST = 100;
+
     #[\Override]
     public function normalize(mixed $value, NormalizationContext $context): mixed
     {
@@ -43,6 +48,7 @@ final readonly class UniqueValuesRule implements NormalizationRule
             return $value;
         }
 
+        $isShort = count($value) <= self::SHORT_LIST;
         $seen = [];
         $arrays = [];
         $unique = [];
@@ -50,16 +56,14 @@ final readonly class UniqueValuesRule implements NormalizationRule
         /** @var mixed $item Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         foreach ($value as $key => $item) {
             if (is_array($item)) {
-                // Never serialize application objects or follow recursive references.
-                // Nested arrays share a bucket; strict comparison decides equality.
-                $bucket = serialize(array_map(self::identity(...), $item));
+                $identity = $isShort ? '' : Identity::ofArray($item);
 
-                if (isset($arrays[$bucket]) && in_array(needle: $item, haystack: $arrays[$bucket], strict: true)) {
+                if (in_array(needle: $item, haystack: $arrays[$identity] ?? [], strict: true)) {
                     continue;
                 }
 
-                $arrays[$bucket][] = $item;
-            } elseif (($identity = self::identity($item)) !== null) {
+                $arrays[$identity][] = $item;
+            } elseif (($identity = Identity::of($item)) !== null) {
                 if (isset($seen[$identity])) {
                     continue;
                 }
@@ -83,21 +87,5 @@ final readonly class UniqueValuesRule implements NormalizationRule
     public function name(): string
     {
         return 'collection.unique_values';
-    }
-
-    /**
-     * A string that two scalars or objects share exactly when they are identical
-     * (var_export() tells 1, "1", 1.0 and true apart, and -0.0 is 0.0),
-     * or null for arrays, resources and NAN.
-     */
-    private static function identity(mixed $value): ?string
-    {
-        return match (true) {
-            is_float($value) && is_nan($value) => null,
-            $value === 0.0 => '0.0',
-            is_object($value) => 'object:' . spl_object_id($value),
-            is_scalar($value), $value === null => var_export($value, true),
-            default => null,
-        };
     }
 }

@@ -73,7 +73,7 @@ application values ─► NormalizerEngine::normalize ─► plain array ─► 
 | Objects built from untrusted data | Only the classes the application names in `class` (`object_to_array`, `uuid`, `datetime`) or `enum_class` are built, through their constructor, `fromString()` or `createFromInterface()`; nothing calls `unserialize()` | Those constructors run on client data: validate in them or before | V1.5.2 |
 | Values changed in conversion | A value a rule cannot convert is returned unchanged, never cast or cut; types are checked and values compared strictly (`===` in `unique_values`, no coercion into properties); dates keep microseconds and offset and are read strictly; floats keep every digit; integers read back only from their decimal form in range; key rules refuse to drop an entry | Unchanged values reach the next stage as they came: validate after denormalizing | V15.3.5 |
 | Private state exposed | `object_to_array` reads public, initialized properties only, as `get_object_vars()` does from outside the class | Public properties and property hooks are read: keep secrets out of them, or list the fields with `whitelist_keys` | V15.3.1 |
-| Runaway conversions | Object graphs with a cycle are left unchanged; `unique_values` hashes scalars, so repeated scalars cost linear time; patterns are anchored and linear (no nested quantifiers) | Arrays and objects in `unique_values` are compared one by one: bound the size of inputs | V1.3.12 |
+| Runaway conversions | Object graphs with a cycle are left unchanged; `unique_values` finds repeats through a hash of up to 10,000 values of each array, so a long list costs linear time; patterns are anchored and linear (no nested quantifiers) | Arrays whose first 10,000 values are the same are compared one by one: bound the size of inputs | V1.3.12 |
 | Values leaking through logs | Exception messages name fields, aliases, parameters, properties and types, never values, quoted through kariricode/exception (control characters neutralized, long names cut); `NormalizationStartedEvent` carries field names only | `NormalizationResult`, `FieldChange` and `NormalizationCompletedEvent` hold values by design: log names and counts | V16.2.5 |
 | Shared state between requests | The engine, rules, contexts, results and events are immutable; DTOs are filled into copies; no static state | A registry is mutable until shared: register at boot | V15.4 |
 
@@ -90,6 +90,7 @@ Level 2 is the target. The controls above map to these tests:
 | Messages without values | `ExceptionsTest` |
 | No static state | the conformance rule on static properties and variables |
 | Removed keys stay removed | `NormalizerEngineTest::aKeyThatAnEarlierFieldRemovedIsNotPutBack` |
+| Repeats found in linear time | `IdentityTest::differentArraysHaveDifferentTexts`, `CollectionRulesTest::theValuesKeptAreThoseThatAStrictComparisonKeeps` |
 | No secrets committed | `kcode secret:scan` and its self-test |
 
 The tests that inject a fault or hostile input and expect a refusal form the
