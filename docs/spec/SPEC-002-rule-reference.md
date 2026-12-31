@@ -76,7 +76,7 @@ values are unchanged.
 | Alias | Name | Parameters | Writing | Reading |
 |---|---|---|---|---|
 | `sort_keys` | `collection.sort_keys` | `recursive` (false) | maps sorted by key with `SORT_STRING` (byte order: `10` before `9` before `B` before `a`); lists keep their order; with `recursive`, nested arrays too | unchanged |
-| `unique_values` | `collection.unique_values` | — | values identical to an earlier one dropped, the first kept: `1`, `"1"`, `1.0` and `true` are four values, `-0.0` and `0.0` one, NAN never repeats; in a list of more than 100 values the repeats are found through a hash with a random key, and an array is compared only with those of the same hash, so the time grows with the list and not with its square, whatever the values are (arrays whose first 100,000 values are the same are compared one by one); a list is reindexed, a map keeps its keys | unchanged |
+| `unique_values` | `collection.unique_values` | — | values identical to an earlier one dropped, the first kept: `1`, `"1"`, `1.0` and `true` are four values, `-0.0` and `0.0` one, NAN never repeats; in a list of more than 100 values the repeats are found through a hash with a random key, and an array is compared only with those of the same hash, so the time grows with the size of the list and not with its square (except for arrays whose first 100,000 values are the same or that differ only in a NAN: they are compared one by one); a list is reindexed, a map keeps its keys | unchanged |
 | `compact` | `collection.compact` | — | entries that are null or `''` dropped (`false`, `0`, `"0"`, `[]` stay); a list is reindexed, a map keeps its keys; nested arrays are not walked | unchanged |
 
 Non-arrays are unchanged.

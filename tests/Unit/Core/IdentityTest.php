@@ -46,13 +46,21 @@ final class IdentityTest extends TestCase
     }
 
     #[Test]
-    public function arraysClosedResourcesAndNanHaveNone(): void
+    public function arraysAndNanHaveNone(): void
     {
-        $closed = tmpfile();
-        self::assertIsResource($closed);
-        fclose($closed);
+        self::assertSame([null, null], array_map(static fn(mixed $value): ?string => Identity::of($value, 'secret'), [[], NAN]));
+    }
 
-        self::assertSame([null, null, null], array_map(static fn(mixed $value): ?string => Identity::of($value, 'secret'), [[], $closed, NAN]));
+    #[Test]
+    public function aResourceKeepsItsHashWhenItIsClosed(): void
+    {
+        $file = tmpfile();
+        self::assertIsResource($file);
+        $open = Identity::of($file, 'secret');
+        fclose($file);
+
+        self::assertNotNull($open);
+        self::assertSame($open, Identity::of($file, 'secret'));
     }
 
     /** With 14 digits, the texts of 0.3 and of 0.1 + 0.2 are the same. */

@@ -16,8 +16,8 @@ use HashContext;
  * with all the others. of() tells scalars and objects apart: 1, "1", 1.0 and
  * true differ, -0.0 and 0.0 do not, and two objects never share a hash.
  * ofArray() covers the keys and the first values of an array in their order,
- * at every level. Arrays that differ only after those, or in a NAN or a
- * closed resource, share it, so the caller still compares them.
+ * at every level. Arrays that differ only after those, or in a NAN, share
+ * it, so the caller still compares them.
  *
  * The hash depends on a secret of the caller. Without it, a client could
  * choose values whose texts collide in PHP's own hash tables, and a list of
@@ -41,7 +41,7 @@ use HashContext;
  */
 final class Identity
 {
-    /** The hash of a scalar, null, an object or an open resource; null for an array, a closed resource and NAN. */
+    /** The hash of a scalar, null, an object or a resource, also a closed one; null for an array and for NAN. */
     public static function of(mixed $value, #[\SensitiveParameter] string $secret): ?string
     {
         $text = self::text($value);
@@ -101,7 +101,7 @@ final class Identity
         return match (true) {
             is_float($value) => is_nan($value) ? null : 'f' . pack('E', $value + 0.0),
             is_object($value) => 'o' . serialize(spl_object_id($value)),
-            is_resource($value) => 'r' . serialize(get_resource_id($value)),
+            is_resource($value), gettype($value) === 'resource (closed)' => 'r' . serialize((int) $value),
             is_scalar($value), $value === null => serialize($value),
             default => null,
         };

@@ -53,6 +53,33 @@ final class CollectionRulesTest extends RuleTestCase
         self::assertRefused($rule, ['recursive' => 'yes'], NormalizerCode::InvalidRuleParameter, 'must be a boolean, string given.');
     }
 
+    /** PHP refuses a recursion through its own functions, such as array_map(), at some thousand levels. */
+    #[Test]
+    public function keysAreSortedAtAnyDepth(): void
+    {
+        $data = ['b' => 1, 'a' => 2];
+
+        for ($level = 0; $level < 20_000; ++$level) {
+            $data = [$data];
+        }
+
+        $sorted = (new SortKeysRule())->normalize($data, self::context(['recursive' => true]));
+
+        for ($level = 0; $level < 20_000; ++$level) {
+            $sorted = is_array($sorted) ? $sorted[0] ?? null : null;
+        }
+
+        self::assertSame(['a' => 2, 'b' => 1], $sorted);
+    }
+
+    #[Test]
+    public function anArrayWithoutRowsToSortIsNoChange(): void
+    {
+        $list = ['x', NAN];
+
+        self::assertNormalizes($list, new SortKeysRule(), $list, ['recursive' => true]);
+    }
+
     /** What `foreach ($rows as &$row)` leaves behind without `unset($row)`. */
     #[Test]
     #[Group('fail-closed')]
@@ -175,8 +202,12 @@ final class CollectionRulesTest extends RuleTestCase
         $ordinary = self::shortestTime(range(1, 16_384));
         $colliding = self::shortestTime(range(0, 16_383 * 16_384, 16_384));
 
+        // Texts of the same length made of these two pairs have one hash in PHP, also with a secret in front of each.
+        $texts = self::shortestTime(array_map(static fn(int $number): string => strtr(sprintf('%014b', $number), ['0' => 'Ez', '1' => 'FY']), range(0, 16_383)));
+
         // About the same, and fifty to a hundred times as long with the values as keys.
         self::assertLessThan(20 * $ordinary, $colliding);
+        self::assertLessThan(20 * $ordinary, $texts);
     }
 
     #[Test]
@@ -197,6 +228,9 @@ final class CollectionRulesTest extends RuleTestCase
         $other = tmpfile();
 
         self::assertNormalizes([$open, $other], new UniqueValuesRule(), [$open, $other, $open]);
+        self::assertNormalizes([...range(1, 100), $open, $other], new UniqueValuesRule(), [...range(1, 100), $open, $other, $open]);
+        self::assertIsResource($open);
+        fclose($open);
         self::assertNormalizes([...range(1, 100), $open, $other], new UniqueValuesRule(), [...range(1, 100), $open, $other, $open]);
     }
 

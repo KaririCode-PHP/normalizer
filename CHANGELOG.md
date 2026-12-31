@@ -11,11 +11,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Security
 
 - The time that `unique_values` takes grows with the list and not with its square, also when
-  a client chose the values (#14, CWE-407): in a list of more than 100 values, it finds the
-  repeats through a hash with a random key. Before, it compared each array and object with
-  all the others, and integers or strings that collide in PHP's own hash tables took as long:
-  65,536 such integers, 687 KB of JSON, kept a process busy for 11 seconds. Update if clients
-  send lists to this rule.
+  a client chose the values, with the two exceptions that SECURITY.md names (#14, CWE-407): in
+  a list of more than 100 values, it finds the repeats through a hash with a random key.
+  Before, it compared each array and object with all the others, and integers or strings that
+  collide in PHP's own hash tables took as long: 65,536 such integers, 687 KB of JSON, kept a
+  process busy for 11 seconds (PHP 8.4.29 on a 2.1 GHz Xeon). Update if clients send lists to
+  this rule.
 
 ### Fixed
 
@@ -39,6 +40,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - After a rule that renames the keys of `order`, a later field of the same map uses the new
   name: `order.paid_at` is converted, and `order.paidAt` is skipped. Before, the result had
   both keys.
+- In a list of more than 100 rows, those that share one large array in memory can take longer
+  in `unique_values` than before if it stands in front of what tells them apart, because up
+  to 100,000 values of each row are hashed. Data that comes from JSON shares no arrays.
 - `composer security` also runs the test that data cannot set an undeclared property (#14).
 - The package declares KaririCode Specification 4.12.0 (`extra.kariricode.spec`), and its quality
   record is [QD-V4120-COMPLIANCE](docs/quality/QD-V4120-COMPLIANCE.md).

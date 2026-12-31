@@ -19,7 +19,8 @@ use KaririCode\Normalizer\Core\Identity;
  * The values of a list of up to 100 are compared one by one. In a longer one
  * a hash finds the repeats (Identity), and an array is compared only with
  * those of the same hash, so the time grows with the list and not with its
- * square, also when a client chose the values.
+ * square, also when a client chose the values. SECURITY.md names the two
+ * exceptions.
  * denormalize() returns the value unchanged: the repeats are not recorded.
  * Other values are returned unchanged.
  *
