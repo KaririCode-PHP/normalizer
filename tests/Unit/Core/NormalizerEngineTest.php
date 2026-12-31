@@ -101,6 +101,27 @@ final class NormalizerEngineTest extends TestCase
     }
 
     #[Test]
+    public function aLiteralDottedKeyIsNotInsideAnotherField(): void
+    {
+        $data = ['order' => ['id' => 7], 'order.id' => 9, 'orders' => ['id' => 10]];
+        $rules = ['order' => ['sort_keys'], 'order.id' => ['int_to_string'], 'orders.id' => ['int_to_string']];
+        $engine = new NormalizerEngine();
+        $converted = $engine->normalize($data, $rules)->converted;
+
+        self::assertSame(['order' => ['id' => 7], 'order.id' => '9', 'orders' => ['id' => '10']], $converted);
+        self::assertSame($data, $engine->denormalize($converted, $rules)->converted);
+    }
+
+    #[Test]
+    public function aLiteralDottedKeyIsNotTheParentOfANestedField(): void
+    {
+        $data = ['a.b' => 5, 'a' => ['b' => ['c' => 7]]];
+        $rules = ['a.b' => ['int_to_string'], 'a.b.c' => ['int_to_string']];
+
+        self::assertSame(['a.b' => '5', 'a' => ['b' => ['c' => '7']]], (new NormalizerEngine())->normalize($data, $rules)->converted);
+    }
+
+    #[Test]
     public function changesAreRecordedPerRuleThatChangedAValue(): void
     {
         $engine = new NormalizerEngine();
@@ -195,6 +216,9 @@ final class NormalizerEngineTest extends TestCase
      */
     public static function invalidMaps(): iterable
     {
+        yield 'parent before child' => [['order' => ['sort_keys'], 'order.id' => ['int_to_string']], NormalizerCode::InvalidRuleDefinition, 'the map also names its parent "order".'];
+        yield 'grandchild before parent' => [['order.item.id' => ['int_to_string'], 'order' => ['sort_keys']], NormalizerCode::InvalidRuleDefinition, 'the map also names its parent "order".'];
+        yield 'nested parent' => [['a.b.c' => [], 'a.b' => []], NormalizerCode::InvalidRuleDefinition, 'the map also names its parent "a.b".'];
         yield 'rules not a list' => [['a' => 'int_to_string'], NormalizerCode::InvalidRuleDefinition, 'the rules of a field are a list.'];
         yield 'rules keyed by name' => [['a' => ['x' => 'int_to_string']], NormalizerCode::InvalidRuleDefinition, 'the rules of a field are a list.'];
         yield 'a number for a rule' => [['a' => [5]], NormalizerCode::InvalidRuleDefinition, 'a rule is an alias, a NormalizationRule, or [alias or rule, parameters].'];

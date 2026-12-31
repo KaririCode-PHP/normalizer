@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Both directions reject overlapping field paths before any rule runs,
+  instead of letting one conversion overwrite another (ADR-010, #14).
+- `unique_values` indexes objects by identity and groups arrays by
+  their contents before comparing them strictly (#14).
+- The undeclared-property test now runs in the fail-closed group (#14).
+
 ### Documentation
 
 - SPEC-001 calls ARFA level 1 by its name in the standard, Core.

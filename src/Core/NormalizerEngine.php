@@ -117,6 +117,7 @@ final readonly class NormalizerEngine
 
         /** @var mixed $rules Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         foreach ($fieldRules as $field => $rules) {
+            $this->checkPath(field: (string) $field, fieldRules: $fieldRules, data: $data);
             $definitions = $this->definitions((string) $field, $rules);
             $plan[] = [(string) $field, $operation === Operation::Denormalize ? array_reverse($definitions) : $definitions];
         }
@@ -141,6 +142,30 @@ final readonly class NormalizerEngine
         $this->emit(new NormalizationCompletedEvent(result: $result, operation: $operation, durationMs: (hrtime(true) - $startedAt) / 1_000_000));
 
         return $result;
+    }
+
+    /**
+     * A literal top-level key containing dots takes precedence over
+     * traversal in DataPath, so it writes a separate value.
+     *
+     * @param array<array-key, mixed> $fieldRules
+     * @param array<array-key, mixed> $data
+     */
+    private function checkPath(string $field, array $fieldRules, array $data): void
+    {
+        if (array_key_exists($field, $data)) {
+            return;
+        }
+
+        $parent = $field;
+
+        while (($dot = strrpos($parent, '.')) !== false) {
+            $parent = substr(string: $parent, offset: 0, length: $dot);
+
+            if (array_key_exists($parent, $fieldRules) && (!str_contains($parent, '.') || !array_key_exists($parent, $data))) {
+                throw InvalidRuleException::overlappingFields($field, $parent);
+            }
+        }
     }
 
     /**

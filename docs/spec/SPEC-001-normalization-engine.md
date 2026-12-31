@@ -69,6 +69,7 @@ A map is `array<field, list<definition>>`; a definition is
 
 | Mistake | `InvalidRuleException` |
 |---|---|
+| a field and one of its descendants in the same map | 3603 "the map also names its parent" |
 | a field's rules not a list | 3603 "the rules of a field are a list" |
 | a definition of another shape, or a list of more than two items | 3603 "a rule is an alias, a NormalizationRule, or [alias or rule, parameters]" |
 | a first item that is neither an alias nor a rule (an empty list included) | 3603 "the first item names the rule, by alias or as a NormalizationRule" |
@@ -100,11 +101,11 @@ over the ones already there. `Core\DataPath` reads and writes fields by
 dotted path: a key that contains dots itself is matched first; writing
 replaces a non-array on the way with an array.
 
-The paths of one map must not overlap. When it names a field and a field
-inside it, both read the input as it came and the one written later
-replaces the other's result, which `changes` still lists. With
-`blacklist_keys` on `user` and then a rule on `user.password`, the second
-puts back the key the first removed. Convert the two in separate calls.
+The paths of one map must not overlap. Naming both a field and a field
+inside it throws before the started event, in either order and in both
+directions. A literal top-level key containing dots takes precedence
+as above and is not a nested path. Apply rules to a parent and a child
+in separate calls (ADR-010).
 
 ## 5. The Registry
 

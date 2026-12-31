@@ -72,6 +72,20 @@ final class CollectionRulesTest extends RuleTestCase
     }
 
     #[Test]
+    public function repeatedArraysKeepTheirKeyOrderAndObjectIdentity(): void
+    {
+        $rule = new UniqueValuesRule();
+        $first = static fn(): int => 1;
+        $second = static fn(): int => 1;
+        $a = ['fn' => $first, 'values' => [0.0, 1]];
+        $b = ['fn' => $second, 'values' => [0.0, 1]];
+        $c = ['fn' => $first, 'values' => [0.0, '1']];
+        $d = ['values' => [0.0, 1], 'fn' => $first];
+
+        self::assertNormalizes([$a, $b, $c, $d], $rule, [$a, $b, $c, $d, $a, ['fn' => $first, 'values' => [-0.0, 1]]]);
+    }
+
+    #[Test]
     public function nanNeverRepeats(): void
     {
         $unique = (new UniqueValuesRule())->normalize([NAN, NAN, 1.5], self::context());

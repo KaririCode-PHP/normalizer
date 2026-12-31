@@ -91,6 +91,7 @@ final class AttributeNormalizerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aCopyOfTheTargetTakesTheDeclaredValues(): void
     {
         $target = new Customer();

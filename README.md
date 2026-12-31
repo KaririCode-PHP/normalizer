@@ -338,11 +338,10 @@ declared one.
 - `object_to_array` leaves dates and enum cases inside the object as they are,
   and does not convert an object graph with a cycle
   ([SPEC-002](docs/spec/SPEC-002-rule-reference.md)).
-- Do not give rules to a field and to a field inside it in one map. Both read
-  the input as it came, so the later rule discards the result of the earlier one:
-  after `sort_keys` on `order`, a date converted at `order.paidAt` is a date
-  object again. Use two calls
-  ([SPEC-001](docs/spec/SPEC-001-normalization-engine.md)).
+- A map naming both `order` and a nested `order.paidAt` throws
+  `InvalidRuleException` before conversion. Use two calls to apply both rules.
+  A literal top-level key named `order.paidAt` is a separate field
+  ([ADR-010](docs/adr/ADR-010-overlapping-field-paths.md)).
 - Paths have no wildcard: to convert a field of every record in a list, call the
   engine per record ([SPEC-001](docs/spec/SPEC-001-normalization-engine.md)).
 - A key map with a collision is not renamed at all

@@ -184,6 +184,11 @@ Run 5 is this record's. The escaped mutants are equivalent:
 | `Core/NormalizerEngine.php` | 2 | the divisor that turns nanoseconds into milliseconds, 1,000,000, changed by one: the duration moves by one part per million |
 | `Core/PropertyType.php` | 1 | the `(string)` cast of `get_parent_class()`: a property typed `parent` exists only in a class that has one, so the call never returns false |
 
+For the `unique_values` index (#14), the additional `Concat` mutant in
+`Core/Rule/Collection/UniqueValuesRule.php` is equivalent. Putting
+`object:` after the object id instead of before it still separates
+objects from scalar keys and maps exactly the same objects together.
+
 ## 8. Open Items
 
 | # | Item | Closes when |

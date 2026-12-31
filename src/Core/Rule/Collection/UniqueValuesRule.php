@@ -15,8 +15,8 @@ use KaririCode\Normalizer\Contract\NormalizationRule;
  * Drops each value identical (===) to an earlier one, keeping the first:
  * 1, "1" and 1.0 are three values, -0.0 and 0.0 one, NAN never repeats.
  * A list stays a list; a map keeps the keys of the values it keeps.
- * Scalars are compared through a hash, so long lists stay linear;
- * arrays and objects are compared one by one, objects by identity. denormalize() returns the
+ * Scalars and objects are indexed by identity, arrays by their keys
+ * and the identities of their immediate values. denormalize() returns the
  * value unchanged: the repeats are not recorded. Other values are
  * returned unchanged.
  *
@@ -44,21 +44,27 @@ final readonly class UniqueValuesRule implements NormalizationRule
         }
 
         $seen = [];
-        $others = [];
+        $arrays = [];
         $unique = [];
 
         /** @var mixed $item Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         foreach ($value as $key => $item) {
-            $identity = self::identity($item);
+            if (is_array($item)) {
+                // Never serialize application objects or follow recursive references.
+                // Nested arrays share a bucket; strict comparison decides equality.
+                $bucket = serialize(array_map(self::identity(...), $item));
 
-            if (self::repeated(item: $item, identity: $identity, seen: $seen, others: $others)) {
-                continue;
-            }
+                if (isset($arrays[$bucket]) && in_array(needle: $item, haystack: $arrays[$bucket], strict: true)) {
+                    continue;
+                }
 
-            if ($identity === null) {
-                array_push($others, $item);
-            } else {
-                $seen += [$identity => $identity];
+                $arrays[$bucket][] = $item;
+            } elseif (($identity = self::identity($item)) !== null) {
+                if (isset($seen[$identity])) {
+                    continue;
+                }
+
+                $seen[$identity] = $identity;
             }
 
             $unique += [$key => $item];
@@ -80,34 +86,18 @@ final readonly class UniqueValuesRule implements NormalizationRule
     }
 
     /**
-     * A string that two scalars share exactly when they are identical
+     * A string that two scalars or objects share exactly when they are identical
      * (var_export() tells 1, "1", 1.0 and true apart, and -0.0 is 0.0),
-     * or null for arrays, objects and NAN.
+     * or null for arrays, resources and NAN.
      */
     private static function identity(mixed $value): ?string
     {
         return match (true) {
             is_float($value) && is_nan($value) => null,
             $value === 0.0 => '0.0',
+            is_object($value) => 'object:' . spl_object_id($value),
             is_scalar($value), $value === null => var_export($value, true),
             default => null,
-        };
-    }
-
-    /**
-     * Whether the value is identical to one kept already: scalars by
-     * their identity, arrays and objects one by one; NAN, identical to
-     * nothing, never is.
-     *
-     * @param array<string, string> $seen
-     * @param list<mixed>           $others
-     */
-    private static function repeated(mixed $item, ?string $identity, array $seen, array $others): bool
-    {
-        return match (true) {
-            $identity !== null => isset($seen[$identity]),
-            is_array($item), is_object($item) => in_array(needle: $item, haystack: $others, strict: true),
-            default => false,
         };
     }
 }
