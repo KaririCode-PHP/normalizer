@@ -13,45 +13,74 @@ use PHPUnit\Framework\TestCase;
 use stdClass;
 
 // ── Unit: IdentityTest ───────────────────────────────────────────────
-// Texts that identical values share, and different ones do not.
+// Hashes that identical values share, and different ones do not.
 // ─────────────────────────────────────────────────────────────────────
 
 #[CoversClass(Identity::class)]
 final class IdentityTest extends TestCase
 {
     #[Test]
-    public function differentScalarsAndObjectsHaveDifferentTexts(): void
+    public function differentScalarsAndObjectsHaveDifferentHashes(): void
     {
         $object = new stdClass();
-        $values = [0, '0', 0.0, 0.1, 0.1 + 0.2, 0.3, false, null, '', 'NULL', 'false', 1, '1', 1.0, '1.0', true, INF, -INF, $object, new stdClass(), spl_object_id($object), 'object:' . spl_object_id($object), Plan::Free, Plan::Pro];
+        $open = tmpfile();
+        $values = [
+            0, '0', 0.0, 0.1, 0.1 + 0.2, 0.3, false, null, '', 'N;', 'i:1;', 1, '1', 1.0, '1.0', true, -1, INF, -INF,
+            $object, new stdClass(), spl_object_id($object), Plan::Free, Plan::Pro, $open, tmpfile(), get_resource_id($open),
+            // The bits of the second spell what serialize() writes of the first.
+            12_345, unpack('E', 'i:12345;')[1] ?? null,
+        ];
 
-        self::assertDifferent(array_map(Identity::of(...), $values));
+        self::assertDifferent(array_map(static fn(mixed $value): ?string => Identity::of($value, 'secret'), $values));
     }
 
     #[Test]
     public function identicalScalarsAndObjectsShareOne(): void
     {
         $object = new stdClass();
+        $open = tmpfile();
 
-        self::assertSame(Identity::of($object), Identity::of($object));
-        self::assertSame(Identity::of(Plan::Pro), Identity::of(Plan::from('pro')));
-        self::assertSame(Identity::of(0.0), Identity::of(-0.0));
-        self::assertSame(Identity::of(1.5), Identity::of(3 / 2));
-        self::assertSame(['1', "'1'", '1.0', 'true', 'NULL'], array_map(Identity::of(...), [1, '1', 1.0, true, null]));
+        foreach ([[$object, $object], [Plan::Pro, Plan::from('pro')], [0.0, -0.0], [1.5, 3 / 2], ['ab', implode(['a', 'b'])], [null, null], [true, true], [$open, $open]] as [$one, $other]) {
+            self::assertSame(Identity::of($one, 'secret'), Identity::of($other, 'secret'));
+        }
     }
 
     #[Test]
-    public function arraysResourcesAndNanHaveNone(): void
+    public function arraysClosedResourcesAndNanHaveNone(): void
     {
-        $open = fopen('php://memory', 'r');
-        self::assertIsResource($open);
+        $closed = tmpfile();
+        self::assertIsResource($closed);
+        fclose($closed);
 
-        self::assertSame([null, null, null], array_map(Identity::of(...), [[], $open, NAN]));
-        fclose($open);
+        self::assertSame([null, null, null], array_map(static fn(mixed $value): ?string => Identity::of($value, 'secret'), [[], $closed, NAN]));
+    }
+
+    /** With 14 digits, the texts of 0.3 and of 0.1 + 0.2 are the same. */
+    #[Test]
+    public function floatsAreToldApartWhateverSerializePrecisionIs(): void
+    {
+        $precision = ini_set('serialize_precision', '14');
+        self::assertIsString($precision);
+
+        try {
+            self::assertNotSame(Identity::of(0.3, 'secret'), Identity::of(0.1 + 0.2, 'secret'));
+            self::assertNotSame(self::ofArray([0.3]), self::ofArray([0.1 + 0.2]));
+        } finally {
+            ini_set('serialize_precision', $precision);
+        }
+    }
+
+    /** Without the secret, nobody can choose values whose hashes collide in PHP's own hash tables (CWE-407). */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aHashDependsOnTheSecret(): void
+    {
+        self::assertNotSame(Identity::of(1, 'secret'), Identity::of(1, 'another'));
+        self::assertNotSame(Identity::ofArray([1], 'secret', 1), Identity::ofArray([1], 'another', 1));
     }
 
     #[Test]
-    public function differentArraysHaveDifferentTexts(): void
+    public function differentArraysHaveDifferentHashes(): void
     {
         $object = new stdClass();
         $arrays = [
@@ -61,9 +90,11 @@ final class IdentityTest extends TestCase
             [1 => 23], [12 => 3], [1 => 1, 11 => 2], [1 => 11, 12 => 2], [1 => 111, 2 => 2], [1 => [23 => 5]], [12 => [3 => 5]], [1 => [2 => [3 => 5]]], [123 => 5],
             // The same values at other levels.
             ['a' => ['b' => 1]], ['a' => [], 'b' => 1], ['a' => ['b' => []]], ['a' => [], 'b' => []], ['a' => ['b' => ['c' => 1]]], ['a' => ['b' => ['c' => '1']]], ['a' => ['b' => [], 'c' => 1]], ['a' => ['b' => []], 'c' => 1],
+            // Arrays that only their first or their last bracket tells apart, and texts that look like the next key and value.
+            [0 => [0 => 1]], [0 => 0, 1 => []], [[1], 2], [[1, 1 => 2]], ['a' => 'b', 'c' => 'd'], ['a' => 'b";s:1:"c";s:1:"d'], ['a' => 'b";s:1:"c";s:1:"d";'],
         ];
 
-        self::assertDifferent(array_map(Identity::ofArray(...), $arrays));
+        self::assertDifferent(array_map(self::ofArray(...), $arrays));
     }
 
     #[Test]
@@ -73,19 +104,19 @@ final class IdentityTest extends TestCase
         $make = static fn(): array => ['id' => 1, 'object' => $object, 'plan' => Plan::Pro, 'rows' => [['total' => 0.0, 'note' => null], []]];
         $reference = 1;
 
-        self::assertSame(Identity::ofArray($make()), Identity::ofArray($make()));
-        self::assertSame(Identity::ofArray(['total' => 0.0]), Identity::ofArray(['total' => -0.0]));
-        self::assertSame(Identity::ofArray([1]), Identity::ofArray([&$reference]));
+        self::assertSame(self::ofArray($make()), self::ofArray($make()));
+        self::assertSame(self::ofArray(['total' => 0.0]), self::ofArray(['total' => -0.0]));
+        self::assertSame(self::ofArray([1]), self::ofArray([&$reference]));
     }
 
     #[Test]
-    public function aTextCoversTenThousandValuesOfAllLevels(): void
+    public function aHashCoversSoManyValuesOfAllLevels(): void
     {
-        self::assertNotSame(Identity::ofArray([...range(1, 9_999), 'x']), Identity::ofArray([...range(1, 9_999), 'y']));
-        self::assertSame(Identity::ofArray([...range(1, 10_000), 'x']), Identity::ofArray([...range(1, 10_000), 'y']));
-        self::assertNotSame(Identity::ofArray(['list' => [...range(1, 9_998), 'x']]), Identity::ofArray(['list' => [...range(1, 9_998), 'y']]));
-        self::assertSame(Identity::ofArray(['list' => [...range(1, 9_999), 'x']]), Identity::ofArray(['list' => [...range(1, 9_999), 'y']]));
-        self::assertSame(Identity::ofArray(['list' => range(1, 9_999), 'last' => 'x']), Identity::ofArray(['list' => range(1, 9_999), 'last' => 'y']));
+        self::assertNotSame(Identity::ofArray([1, 2, 'x'], 'secret', 3), Identity::ofArray([1, 2, 'y'], 'secret', 3));
+        self::assertSame(Identity::ofArray([1, 2, 3, 'x'], 'secret', 3), Identity::ofArray([1, 2, 3, 'y'], 'secret', 3));
+        self::assertNotSame(Identity::ofArray(['list' => [1, 'x']], 'secret', 3), Identity::ofArray(['list' => [1, 'y']], 'secret', 3));
+        self::assertSame(Identity::ofArray(['list' => [1, 2, 'x']], 'secret', 3), Identity::ofArray(['list' => [1, 2, 'y']], 'secret', 3));
+        self::assertSame(Identity::ofArray(['list' => [1, 2], 'last' => 'x'], 'secret', 3), Identity::ofArray(['list' => [1, 2], 'last' => 'y'], 'secret', 3));
     }
 
     #[Test]
@@ -98,15 +129,23 @@ final class IdentityTest extends TestCase
         $wide['left'] = &$wide;
         $wide['right'] = &$wide;
 
-        self::assertDifferent([Identity::ofArray($loop), Identity::ofArray($wide)]);
+        self::assertDifferent([self::ofArray($loop), self::ofArray($wide)]);
     }
 
     /**
-     * @param list<string|null> $texts
+     * @param array<array-key, mixed> $items
      */
-    private static function assertDifferent(array $texts): void
+    private static function ofArray(array $items): string
     {
-        self::assertNotContains(null, $texts);
-        self::assertCount(count($texts), array_unique($texts));
+        return Identity::ofArray($items, 'secret', 10_000);
+    }
+
+    /**
+     * @param list<string|null> $hashes
+     */
+    private static function assertDifferent(array $hashes): void
+    {
+        self::assertNotContains(null, $hashes);
+        self::assertCount(count($hashes), array_unique($hashes));
     }
 }

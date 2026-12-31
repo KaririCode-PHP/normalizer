@@ -96,6 +96,12 @@ final class CollectionRulesTest extends RuleTestCase
         foreach (range(1, 60) as $seed) {
             $random = new Randomizer(new Mt19937($seed));
             $list = array_map(static fn(): mixed => self::randomValue($random, 0), range(0, $random->getInt(0, 300)));
+
+            // In every second list, all values are arrays that begin alike.
+            if ($seed % 2 === 0) {
+                $list = array_map(static fn(mixed $value): array => [...array_fill(0, 20, 0), $value], $list);
+            }
+
             $expected = [];
 
             foreach ($list as $value) {
@@ -123,14 +129,61 @@ final class CollectionRulesTest extends RuleTestCase
         self::assertNormalizes($kept, new UniqueValuesRule(), [...$kept, ...$kept]);
     }
 
+    /** The hash of an array covers its first 20 values. More arrays than ten with the same ones are told apart by a longer hash. */
     #[Test]
-    public function longArraysThatDifferOnlyAtTheirEndAreToldApart(): void
+    public function arraysThatBeginAlikeAreToldApart(): void
     {
-        $rows = array_map(static fn(int $id): array => ['id' => $id], range(1, 100));
-        $long = range(1, 10_001);
-        $other = [...range(1, 10_000), 'x'];
+        $rows = array_map(static fn(int $id): array => [...range(1, 200), $id], range(1, 120));
 
-        self::assertNormalizes([...$rows, $long, $other], new UniqueValuesRule(), [...$rows, $long, $other, $long, $other]);
+        self::assertNormalizes($rows, new UniqueValuesRule(), [...$rows, ...$rows]);
+    }
+
+    /** A comparison one by one would follow the array into itself, which PHP refuses with an Error. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function theArraysOfALongListAreNotComparedOneByOne(): void
+    {
+        $loop = [];
+        $loop['self'] = &$loop;
+        $list = [...range(1, 99), ['self' => ['id' => 1]], $loop];
+
+        $unique = (new UniqueValuesRule())->normalize($list, self::context());
+
+        self::assertIsArray($unique);
+        self::assertCount(101, $unique);
+    }
+
+    /** Multiples of a power of two share a place in PHP's own hash tables, so a key that a client can predict makes them quadratic (CWE-407). */
+    #[Test]
+    #[Group('fail-closed')]
+    public function valuesThatCollideInPhpTakeNoLongerThanOthers(): void
+    {
+        $ordinary = self::shortestTime(range(1, 16_384));
+        $colliding = self::shortestTime(range(0, 16_383 * 16_384, 16_384));
+
+        // About the same, and fifty to a hundred times as long with the values as keys.
+        self::assertLessThan(20 * $ordinary, $colliding);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function arraysThatBeginAlikeTakeNotMuchLongerThanOthers(): void
+    {
+        $ordinary = self::shortestTime(array_map(static fn(int $id): array => [$id, ...range(1, 20)], range(1, 4_000)));
+        $alike = self::shortestTime(array_map(static fn(int $id): array => [...range(1, 20), $id], range(1, 4_000)));
+
+        // Up to three times as long, and thirty times when only the first values were hashed.
+        self::assertLessThan(10 * $ordinary, $alike);
+    }
+
+    #[Test]
+    public function aRepeatedResourceIsDroppedInAListOfAnyLength(): void
+    {
+        $open = tmpfile();
+        $other = tmpfile();
+
+        self::assertNormalizes([$open, $other], new UniqueValuesRule(), [$open, $other, $open]);
+        self::assertNormalizes([...range(1, 100), $open, $other], new UniqueValuesRule(), [...range(1, 100), $open, $other, $open]);
     }
 
     #[Test]
@@ -150,10 +203,13 @@ final class CollectionRulesTest extends RuleTestCase
     #[Test]
     public function nanNeverRepeats(): void
     {
-        $unique = (new UniqueValuesRule())->normalize([NAN, NAN, 1.5], self::context());
+        $short = (new UniqueValuesRule())->normalize([NAN, NAN, 1.5], self::context());
+        $long = (new UniqueValuesRule())->normalize([...range(1, 100), NAN, NAN], self::context());
 
-        self::assertIsArray($unique);
-        self::assertCount(3, $unique);
+        self::assertIsArray($short);
+        self::assertCount(3, $short);
+        self::assertIsArray($long);
+        self::assertCount(102, $long);
     }
 
     #[Test]
@@ -174,6 +230,24 @@ final class CollectionRulesTest extends RuleTestCase
         self::assertNormalizes(null, $rule, null);
         self::assertDenormalizes(['a', null], $rule, ['a', null]);
         self::assertSame('collection.compact', $rule->name());
+    }
+
+    /**
+     * The best of three, in nanoseconds.
+     *
+     * @param list<mixed> $list
+     */
+    private static function shortestTime(array $list): int
+    {
+        $times = [];
+
+        foreach (range(1, 3) as $ignored) {
+            $start = hrtime(true);
+            (new UniqueValuesRule())->normalize($list, self::context());
+            $times[] = hrtime(true) - $start;
+        }
+
+        return (int) min($times);
     }
 
     /** Few different values, so that they repeat, at up to three levels. */

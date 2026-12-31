@@ -40,7 +40,7 @@ composer security    # validate, audit of both locks, secret scan, fail-closed t
 | SBOM | `composer sbom` (`kcode sbom`) | CycloneDX 1.5 written to `sbom.cdx.json` |
 
 A surviving mutant is either killed with a test or documented as equivalent
-in the QD-V433 record.
+in the quality record of the release.
 
 ## Code Standards
 

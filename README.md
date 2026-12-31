@@ -409,7 +409,7 @@ composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 |---|---|
 | Tests | unit, integration and conformance suites |
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
-| Mutation testing | MSI recorded in [QD-V4110](docs/quality/QD-V4110-COMPLIANCE.md) |
+| Mutation testing | MSI recorded in [QD-V4120](docs/quality/QD-V4120-COMPLIANCE.md) |
 | Instruction counts | the normalization lane within 1% of its baseline (§13.4) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
 

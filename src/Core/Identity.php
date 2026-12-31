@@ -7,29 +7,31 @@ namespace KaririCode\Normalizer\Core;
 use HashContext;
 
 // ── Core: Identity ───────────────────────────────────────────────────
-// A text that identical values share, to find repeats through a hash.
+// A hash that identical values share, to find the repeats of a list.
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Gives a value a text that every value identical (===) to it has too, so
+ * Gives a value a hash that every value identical (===) to it has too, so
  * that the repeats of a long list are found without comparing each value
- * with all the others. of() tells scalars and objects apart exactly: 1,
- * "1", 1.0 and true differ, -0.0 and 0.0 do not, and two objects never
- * share a text. ofArray() covers the keys and the values of an array in
- * their order, at every level, up to 10,000 values. Arrays that differ only
- * after those, or in a NAN or a resource, share it, so the caller still
- * compares them. It is a cryptographic hash, so nobody can make up input
- * whose arrays all have the same text.
+ * with all the others. of() tells scalars and objects apart: 1, "1", 1.0 and
+ * true differ, -0.0 and 0.0 do not, and two objects never share a hash.
+ * ofArray() covers the keys and the first values of an array in their order,
+ * at every level. Arrays that differ only after those, or in a NAN or a
+ * closed resource, share it, so the caller still compares them.
  *
- * Preconditions: the objects live as long as their texts are used, because
- * PHP gives the id of a freed object to a new one.
+ * The hash depends on a secret of the caller. Without it, a client could
+ * choose values whose texts collide in PHP's own hash tables, and a list of
+ * them would take quadratic time.
+ *
+ * Preconditions: the secret is random, and new for each list. The objects
+ * live as long as their hashes are used, because PHP gives the id of a freed
+ * object to a new one.
  *
  * Thread-safety: stateless.
  *
  * Side effects: none; no code of an object runs.
  *
- * Example: `Identity::of(1)` is `1`, and `Identity::of('1')` is `'1'`, with
- * the quotes.
+ * Example: `Identity::of(1, $secret)` differs from `Identity::of('1', $secret)`.
  *
  * References: SPEC-002 §3; CWE-407.
  *
@@ -39,36 +41,34 @@ use HashContext;
  */
 final class Identity
 {
-    /** An array that holds itself through a reference has no end. */
-    private const int MAX_VALUES = 10_000;
-
-    /** The text of a scalar, of null or of an object; null for arrays, resources and NAN. */
-    public static function of(mixed $value): ?string
+    /** The hash of a scalar, null, an object or an open resource; null for an array, a closed resource and NAN. */
+    public static function of(mixed $value, #[\SensitiveParameter] string $secret): ?string
     {
-        return match (true) {
-            is_float($value) && is_nan($value) => null,
-            $value === 0.0 => '0.0',
-            is_object($value) => 'object:' . spl_object_id($value),
-            is_scalar($value), $value === null => var_export($value, true),
-            default => null,
-        };
+        $text = self::text($value);
+
+        // Nobody sees the hash, so the secret in front of the text is enough.
+        return $text === null ? null : hash(algo: 'sha256', data: $secret . $text, binary: true);
     }
 
     /**
+     * An array that holds itself through a reference has no end, so the hash
+     * covers a number of values.
+     *
      * @param array<array-key, mixed> $items
+     * @param positive-int            $values of all levels together
      */
-    public static function ofArray(array $items): string
+    public static function ofArray(array $items, #[\SensitiveParameter] string $secret, int $values): string
     {
         $hash = hash_init('sha256');
-        $left = self::MAX_VALUES;
-        self::add(hash: $hash, items: $items, left: $left);
+        hash_update($hash, $secret);
+        self::add(hash: $hash, items: $items, left: $values);
 
-        return hash_final($hash);
+        return hash_final($hash, binary: true);
     }
 
     /**
      * @param array<array-key, mixed> $items
-     * @param int                     $left  the values that the text may still cover
+     * @param int                     $left  the values that the hash may still cover
      */
     private static function add(HashContext $hash, array $items, int &$left): void
     {
@@ -78,13 +78,32 @@ final class Identity
                 return;
             }
 
+            hash_update($hash, serialize($key));
+
             if (is_array($item)) {
-                hash_update($hash, var_export($key, true) . '[');
+                hash_update($hash, '[');
                 self::add(hash: $hash, items: $item, left: $left);
                 hash_update($hash, ']');
             } else {
-                hash_update($hash, var_export($key, true) . '=' . (self::of($item) ?? '?') . ';');
+                hash_update($hash, self::text($item) ?? '?');
             }
         }
+    }
+
+    /**
+     * Each text says where it ends, so nothing in a string can look like the
+     * next key or value: serialize() writes its length first. A float is its
+     * bits, because its digits depend on serialize_precision, and adding 0.0
+     * turns -0.0 into 0.0.
+     */
+    private static function text(mixed $value): ?string
+    {
+        return match (true) {
+            is_float($value) => is_nan($value) ? null : 'f' . pack('E', $value + 0.0),
+            is_object($value) => 'o' . serialize(spl_object_id($value)),
+            is_resource($value) => 'r' . serialize(get_resource_id($value)),
+            is_scalar($value), $value === null => serialize($value),
+            default => null,
+        };
     }
 }

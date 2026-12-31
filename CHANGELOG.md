@@ -8,20 +8,32 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [4.4.0] - 2026-12-31
 
+### Security
+
+- The time that `unique_values` takes grows with the list and not with its square, also when
+  a client chose the values (#14, CWE-407): in a list of more than 100 values, it finds the
+  repeats through a hash with a random key. Before, it compared each array and object with
+  all the others, and integers or strings that collide in PHP's own hash tables took as long:
+  65,536 such integers, 687 KB of JSON, kept a process busy for 11 seconds. Update if clients
+  send lists to this rule.
+
 ### Fixed
 
 - One map can name a field and a field inside it, such as `order` and `order.paidAt`
   (#14, [ADR-010](docs/adr/ADR-010-fields-run-in-the-order-of-the-map.md)): each field
   reads what the ones before it left. Before, the later one replaced the result of the
   earlier one, or put back a key that `blacklist_keys` or `whitelist_keys` had removed.
-- `unique_values` finds repeated arrays and objects of a long list through a hash instead
-  of comparing each with all the others (#14).
+- `unique_values` tells close floats apart whatever `serialize_precision` is. Before, with 16
+  or less, it could drop one of two. It also drops a repeated resource.
 
 ### Changed
 
 - `denormalize()` converts the fields of a map from the last to the first, and `changes`
   and `changedFields()` list them in that order. The values are the same, unless one field
   lies inside another.
+- After a rule that renames the keys of `order`, a later field of the same map uses the new
+  name: `order.paid_at` is converted, and `order.paidAt` is skipped. Before, the result had
+  both keys.
 - `composer security` also runs the test that data cannot set an undeclared property (#14).
 - The package declares KaririCode Specification 4.12.0 (`extra.kariricode.spec`), and its quality
   record is [QD-V4120-COMPLIANCE](docs/quality/QD-V4120-COMPLIANCE.md).
