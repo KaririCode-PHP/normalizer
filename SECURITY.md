@@ -92,6 +92,7 @@ Level 2 is the target. The controls above map to these tests:
 | Removed keys stay removed | `NormalizerEngineTest::aKeyThatAnEarlierFieldRemovedIsNotPutBack` |
 | Repeats of a long list found in linear time | `CollectionRulesTest` (`theArraysOfALongListAreNotComparedOneByOne`, `valuesThatCollideInPhpTakeNoLongerThanOthers`, `arraysThatBeginAlikeTakeNotMuchLongerThanOthers`), `IdentityTest::aHashDependsOnTheSecret` |
 | Repeats are those that `===` finds | `CollectionRulesTest::theValuesKeptAreThoseThatAStrictComparisonKeeps`, `IdentityTest` (`differentScalarsAndObjectsHaveDifferentHashes`, `differentArraysHaveDifferentHashes`) |
+| The data of the caller stays as it is | `CollectionRulesTest::sortingKeysLeavesTheRowsOfTheCallerAsTheyAre`, `ObjectRulesTest::theObjectKeepsItsOwnObjectsBehindAReference` |
 | No secrets committed | `kcode secret:scan` and its self-test |
 
 The tests that inject a fault or hostile input and expect a refusal form the

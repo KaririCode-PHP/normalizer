@@ -53,6 +53,20 @@ final class CollectionRulesTest extends RuleTestCase
         self::assertRefused($rule, ['recursive' => 'yes'], NormalizerCode::InvalidRuleParameter, 'must be a boolean, string given.');
     }
 
+    /** What `foreach ($rows as &$row)` leaves behind without `unset($row)`. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function sortingKeysLeavesTheRowsOfTheCallerAsTheyAre(): void
+    {
+        $rows = [['b' => 1, 'a' => ['d' => 2, 'c' => 3]]];
+        $kept = json_encode($rows);
+        $row = &$rows[0];
+
+        self::assertNormalizes([['a' => ['c' => 3, 'd' => 2], 'b' => 1]], new SortKeysRule(), $rows, ['recursive' => true]);
+
+        self::assertSame($kept, json_encode([$row]));
+    }
+
     #[Test]
     public function repeatedValuesAreDroppedComparingStrictly(): void
     {

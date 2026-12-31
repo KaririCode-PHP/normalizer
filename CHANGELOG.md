@@ -23,6 +23,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
   (#14, [ADR-010](docs/adr/ADR-010-fields-run-in-the-order-of-the-map.md)): each field
   reads what the ones before it left. Before, the later one replaced the result of the
   earlier one, or put back a key that `blacklist_keys` or `whitelist_keys` had removed.
+- `sort_keys` with `recursive` and `object_to_array` no longer change your own data where it
+  holds PHP references, such as the one that `foreach ($rows as &$row)` leaves in `$rows`.
+  Before, the first sorted your row, and the second made arrays of the objects in your object.
 - `unique_values` tells close floats apart whatever `serialize_precision` is. Before, with 16
   or less, it could drop one of two. It also drops a repeated resource.
 
